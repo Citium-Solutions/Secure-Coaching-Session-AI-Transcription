@@ -40,7 +40,8 @@ SetCompressor /SOLID lzma
 !define APP_NAME "Secure Coaching Session AI Transcription"
 !define APP_ID "SecureCoachingTranscription"
 !define AUTHOR "Panos Malakoudis"
-!define PUBLISHER "Panos Malakoudis (Citium Solutions)"
+!define PUBLISHER "Citium Solutions Limited"
+!define COPYRIGHT "Copyright 2026 Citium Solutions Limited"
 !define WEBSITE "https://www.citiumsolutions.co.uk"
 !define UNINST_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APP_ID}"
 !define SETUP_KEY "Software\${APP_ID}\Setup"
@@ -196,7 +197,7 @@ VIAddVersionKey /LANG=${LANG_ENGLISH} "ProductVersion" "${VERSION}"
 VIAddVersionKey /LANG=${LANG_ENGLISH} "FileVersion" "${VERSION}"
 VIAddVersionKey /LANG=${LANG_ENGLISH} "FileDescription" "${APP_NAME} Setup"
 VIAddVersionKey /LANG=${LANG_ENGLISH} "CompanyName" "${PUBLISHER}"
-VIAddVersionKey /LANG=${LANG_ENGLISH} "LegalCopyright" "Copyright 2026 ${AUTHOR}"
+VIAddVersionKey /LANG=${LANG_ENGLISH} "LegalCopyright" "${COPYRIGHT}"
 VIAddVersionKey /LANG=${LANG_ENGLISH} "Comments" "Transcribe coaching sessions privately, offline. ${WEBSITE}"
 
 ; --------------------------------------------------------------------------- helpers

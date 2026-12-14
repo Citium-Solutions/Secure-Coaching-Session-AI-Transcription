@@ -84,6 +84,6 @@ See [BUILDING.txt](BUILDING.txt).
 
 ## Licence
 
-Copyright © 2026 Panos Malakoudis. All rights reserved.
+Copyright © 2026 Citium Solutions Limited. All rights reserved.
 
 The app is built on open-source software and models, each used under its own licence; they are listed in [app/THIRD-PARTY-NOTICES.txt](app/THIRD-PARTY-NOTICES.txt).

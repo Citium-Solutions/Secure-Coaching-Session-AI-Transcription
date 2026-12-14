@@ -31,6 +31,7 @@ from pathlib import Path
 
 APP_ID = "SecureCoachingTranscription"
 APP_NAME = "Secure Coaching Session AI Transcription"
+PUBLISHER = "Citium Solutions Limited"      # as in Setup (setup.nsi): shown in Settings > Apps
 VERSION = "1.0.8-alpha.2"
 FIREWALL_RULE = "Secure Coaching Session AI Transcription - block internet"
 NO_WINDOW = 0x08000000
@@ -326,7 +327,7 @@ def register_uninstall(dest: Path) -> bool:
     size_kb = sum(f.stat().st_size for f in dest.rglob("*") if f.is_file()) // 1024
     key = winreg.CreateKey(winreg.HKEY_CURRENT_USER, rf"Software\Microsoft\Windows\CurrentVersion\Uninstall\{APP_ID}")
     values = {
-        "DisplayName": APP_NAME, "DisplayVersion": VERSION, "Publisher": APP_NAME,
+        "DisplayName": APP_NAME, "DisplayVersion": VERSION, "Publisher": PUBLISHER,
         "InstallLocation": str(dest), "DisplayIcon": str(dest / "app" / "pct" / "resources" / "app.ico"),
         "UninstallString": f'"{dest / "Uninstall.cmd"}"',
     }
