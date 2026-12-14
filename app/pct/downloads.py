@@ -120,11 +120,13 @@ def _could_not(what: str, url: str, e: BaseException) -> DownloadError:
 _NETWORK = (urllib.error.URLError, TimeoutError, ConnectionError, OSError)
 
 
-def _fetch(url: str, dest: Path, size: int | None, progress, cancel, label: str, base: int, total: int) -> None:
+def _fetch(url: str, dest: Path, size: int | None, progress, cancel, label: str, base: int, total: int,
+           note=None) -> None:
     """Download with resume into dest.part, then move into place.
 
     If the connection drops, or ends before the whole file has arrived, wait and carry on from where
-    it stopped (an HTTP Range request). Each try that gets some of the file starts the waits again."""
+    it stopped (an HTTP Range request). Each try that gets some of the file starts the waits again.
+    note(text), if given, hears about each such drop, for a log."""
     part = dest.with_name(dest.name + ".part")
     failures = 0
     while True:
@@ -163,6 +165,10 @@ def _fetch(url: str, dest: Path, size: int | None, progress, cancel, label: str,
                 failures = 0            # it was making progress: start the waits again
             if _final(e) or failures >= len(RETRY_WAITS):
                 raise _could_not(dest.name, url, e) from e
+            if note:
+                got = f"{have / 1e6:,.0f} of {size / 1e6:,.0f} MB" if size else f"{have / 1e6:,.0f} MB"
+                note(f"{label}: {dest.name} stopped at {got} ({e}). Trying again in {RETRY_WAITS[failures]:g} "
+                     "seconds, carrying on from there.")
             _wait(RETRY_WAITS[failures], cancel)
             failures += 1
     if size and part.stat().st_size != size:
@@ -170,7 +176,7 @@ def _fetch(url: str, dest: Path, size: int | None, progress, cancel, label: str,
     _move(part, dest)
 
 
-def _get_json(url: str, what: str, cancel=None):
+def _get_json(url: str, what: str, cancel=None, note=None):
     """A small download (a list of files), tried again like _fetch if the connection drops."""
     failures = 0
     while True:
@@ -180,6 +186,8 @@ def _get_json(url: str, what: str, cancel=None):
         except (*_NETWORK, ValueError) as e:     # ValueError: the answer was cut off part-way
             if _final(e) or failures >= len(RETRY_WAITS):
                 raise _could_not(what, url, e) from e
+            if note:
+                note(f"Couldn't get {what} ({e}). Trying again in {RETRY_WAITS[failures]:g} seconds.")
             _wait(RETRY_WAITS[failures], cancel)
             failures += 1
 
@@ -201,22 +209,22 @@ def _git_sha1(path: Path) -> str:
     return h.hexdigest()
 
 
-def hf_file_list(repo: str, revision: str = "main", wanted=HF_FILES) -> list[dict]:
-    entries = _get_json(f"{HF}/api/models/{repo}/tree/{revision}", f"the list of files for {repo}")
+def hf_file_list(repo: str, revision: str = "main", wanted=HF_FILES, note=None) -> list[dict]:
+    entries = _get_json(f"{HF}/api/models/{repo}/tree/{revision}", f"the list of files for {repo}", note=note)
     files = [e for e in entries if e.get("type") == "file" and e.get("path") in wanted]
     if not any(e["path"] == "model.bin" for e in files):
         raise DownloadError(f"The model files were not found at {repo}.")
     return files
 
 
-def plan(entry: dict) -> list[dict]:
+def plan(entry: dict, note=None) -> list[dict]:
     """The files to fetch for one catalog entry, with sizes and how to check them."""
     if entry["type"] == "files":
         return [dict(f) for f in entry["files"]]
     if entry["type"] == "hf":
         out = []
         rev = entry.get("revision", "main")
-        for e in hf_file_list(entry["repo"], rev, tuple(entry.get("include") or HF_FILES)):
+        for e in hf_file_list(entry["repo"], rev, tuple(entry.get("include") or HF_FILES), note=note):
             item = {"url": f"{HF}/{entry['repo']}/resolve/{rev}/{e['path']}", "name": e["path"], "size": e.get("size")}
             if e.get("lfs"):
                 item["sha256"] = e["lfs"]["oid"]
@@ -228,21 +236,23 @@ def plan(entry: dict) -> list[dict]:
     raise DownloadError(f"Unknown model type {entry['type']}")
 
 
-def install_model(key: str, catalog: dict, models_root: Path, progress=None, cancel=None) -> None:
+def install_model(key: str, catalog: dict, models_root: Path, progress=None, cancel=None, note=None) -> None:
+    """Download one model, check every file, and record it. note(text), if given, hears about each dropped
+    connection that is tried again (Setup writes it in its log; otherwise they pass quietly)."""
     entry = catalog[key]
     models_root = Path(models_root)
     models_root.mkdir(parents=True, exist_ok=True)
     final = models_root / entry["folder"]
     work = models_root / (entry["folder"] + ".download")
     work.mkdir(parents=True, exist_ok=True)
-    files = plan(entry)
+    files = plan(entry, note)
     total = sum(int(f.get("size") or 0) for f in files)
     base = 0
     for f in files:
         name = f.get("name") or f["url"].rsplit("/", 1)[-1]
         dest = work / name
         if not (dest.exists() and f.get("size") and dest.stat().st_size == f["size"]):
-            _fetch(f["url"], dest, f.get("size"), progress, cancel, entry["title"], base, total)
+            _fetch(f["url"], dest, f.get("size"), progress, cancel, entry["title"], base, total, note)
         if f.get("sha256") and _sha256(dest) != f["sha256"]:
             dest.unlink()
             raise DownloadError(f"{name} did not pass its integrity check. Please try again.")
