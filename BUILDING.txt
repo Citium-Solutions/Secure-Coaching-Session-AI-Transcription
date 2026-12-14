@@ -16,9 +16,17 @@ WHAT IS HERE
   Install.cmd           The older console installer, for IT teams that prefer a script.
 
 BUILD SETUP.EXE ON WINDOWS
-  1. Install NSIS 3.08 or later from https://nsis.sourceforge.io
+  Setup is a 64-bit program, so it needs NSIS 3.08 or later with 64-bit support. The official
+  download from https://nsis.sourceforge.io has only the 32-bit parts and can't build it.
+  1. Install MSYS2 and its NSIS (run the second line twice the first time):
+        winget install MSYS2.MSYS2
+        C:\msys64\usr\bin\bash.exe -lc "pacman -Syuu --noconfirm"
+        C:\msys64\usr\bin\bash.exe -lc "pacman -S --needed --noconfirm mingw-w64-x86_64-nsis"
+     On Linux, the distribution's nsis package works instead.
   2. Open a Command Prompt in installer\setup and run:
-        "C:\Program Files (x86)\NSIS\makensis.exe" setup.nsi
+        C:\msys64\mingw64\bin\makensis.exe setup.nsi
+     Or run python tools\package.py from the top folder: it builds into dist\ and prints the
+     SHA-256 fingerprint for the release notes.
      It makes SecureCoachingTranscription-Setup-<version>.exe in the same folder. The version
      comes from app\pct\__init__.py, so change it there (and VERSION in installer\install.py).
      A version with a hyphen, such as 1.0.8-alpha.1, is a test version: the app and Setup say so.
@@ -36,6 +44,8 @@ SWITCHES FOR IT TEAMS
   Uninstall.exe /S             uninstall silently; sessions are kept
 
 TEST ON A REAL WINDOWS PC BEFORE PUBLISHING
+  Use Windows Sandbox or a spare PC, not a computer that has real sessions. The firewall rule is
+  shared by every account on a computer, so uninstalling a test copy removes it for all of them.
   - A fresh install, with and without the optional models and the firewall rule.
   - An update over the previous version: Setup should offer Update or Uninstall, and an
     update should keep sessions, settings and models.

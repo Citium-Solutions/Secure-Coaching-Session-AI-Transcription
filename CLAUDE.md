@@ -10,7 +10,7 @@ Panos owns the project. He is an executive coach and ICF mentor coach, not a dev
    - Tests: every test imports `tests/_paths.py` first, which points the data folder, `LOCALAPPDATA` and `XDG_DATA_HOME` at a throwaway folder. Run them with `tests/run_all.py`.
    - Trying the app: `python tools/run_dev.py` uses `.dev-data/` in this folder.
    - Test audio is synthetic (`tests/data`, made with Piper TTS). Never commit recordings, transcripts, names or anything else about clients.
-2. **Don't run Setup, the uninstaller or the installed app on Panos's own Windows account without asking.** That's his real installation. Test Setup in Windows Sandbox or a separate Windows user account (see the checklist below).
+2. **Don't run Setup, the uninstaller or the installed app on Panos's own Windows account without asking.** That's his real installation. Test Setup in Windows Sandbox (see the checklist below), not in another account on his computer: every account shares the firewall rule, which Setup finds by name, so uninstalling a test copy would remove the rule that protects his real installation.
 3. **The transcriber stays offline.** `app/pct/offline.py` switches off the app's own network access at start-up (loopback stays open). Only separate programs go online, and they all go through `app/pct/downloads.py`:
    - Setup (`installer/`)
    - the model manager (`app/model_manager.pyw`)
@@ -47,10 +47,17 @@ Panos owns the project. He is an executive coach and ICF mentor coach, not a dev
    ```
    py -3.12 -m venv .venv
    .venv\Scripts\activate
-   python -m pip install --require-hashes -r installer\requirements-win.txt
+   python -m pip install --require-hashes --only-binary=:all: --no-deps -r installer\requirements-win.txt
    python -m pip install -r requirements-dev.txt
    ```
-3. NSIS 3 from https://nsis.sourceforge.io, to build Setup.
+   The first install matches how Setup installs the packages (`--no-deps`). `pip check` then reports huggingface-hub and onnxruntime as missing. That's expected: Setup leaves them out too.
+3. NSIS 3 with 64-bit support, to build Setup. Setup is a 64-bit program, and the official download from nsis.sourceforge.io has only the 32-bit parts, so use MSYS2's NSIS:
+   ```
+   winget install MSYS2.MSYS2
+   C:\msys64\usr\bin\bash.exe -lc "pacman -Syuu --noconfirm"
+   C:\msys64\usr\bin\bash.exe -lc "pacman -S --needed --noconfirm mingw-w64-x86_64-nsis"
+   ```
+   Run the second line twice the first time. `tools/package.py` finds it in `C:\msys64`. On Linux, the distribution's `nsis` package works.
 4. GitHub CLI (`gh`), signed in as Panos, for releases.
 5. Speech models: the tests and `run_dev.py` use the installed app's models (`%LOCALAPPDATA%\Programs\SecureCoachingTranscription\models`) read-only, or `PCT_TEST_MODELS` / `PCT_MODELS_DIR` if set. Don't download into the installed app's models folder. To try the model manager, set `PCT_MODELS_DIR` to `.models`.
 
@@ -89,7 +96,7 @@ Repository: `Citium-Solutions/Secure-Coaching-Session-AI-Transcription`. It's pu
 
 ## Testing on Windows before a release
 
-Use Windows Sandbox or a separate Windows user account, never Panos's own account. Test with the recordings in `tests/data`, never real ones.
+Use Windows Sandbox, never Panos's own account or another account on his computer (see ground rule 2). Test with the recordings in `tests/data`, never real ones.
 
 - Install: Setup's pages, the computer check, downloads, the speed test, the Finish page. Unsigned builds show "Windows protected your PC": choose More info, then Run anyway.
 - Update over the previous release: Setup shows "Already installed" with Update. Sessions, settings and models are kept.
@@ -105,8 +112,7 @@ Use Windows Sandbox or a separate Windows user account, never Panos's own accoun
   - faster-whisper (CTranslate2, int8) for transcription: Standard is large-v3 turbo, Highest accuracy is large-v3, Light is small.
   - Silero VAD for finding speech, and pyannote segmentation plus NeMo TitaNet (sherpa-onnx) for telling speakers apart.
   - M2M100 1.2B for English translation from 85 languages, with Whisper's own translation for the other 14.
-- **Jobs** (`pct/jobs.py`): one at a time, off the screen thread, at below-normal priority, keeping the computer awake (`pct/power.py`).
-- **Setup**:
+- **Jobs** (`pct/jobs.py`): one at a time, off the screen thread, at below-normal priority, keeping the computer awake (`pct/power.py`).- **Setup**:
   - It installs per user, with no administrator rights, and registers in Settings > Apps.
   - It gets the Python embeddable runtime with `get-runtime.ps1`, which checks its Authenticode signature, then installs pip from `installer/wheels` and the pinned packages and models.
   - It finishes with a speed test and an offline self-test.

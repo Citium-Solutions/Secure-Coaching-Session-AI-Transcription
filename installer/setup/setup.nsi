@@ -21,7 +21,9 @@ ManifestSupportedOS all
 RequestExecutionLevel user
 SetCompressor /SOLID lzma
 
-!define ROOT "../.."
+!define ROOT "../.."            ; for !searchparse, which reads it with / on Windows and on Linux
+; File paths need backslashes: makensis on Windows splits them at \ only, and on Linux it turns \ into /.
+!define SRC "..\.."
 !ifndef VERSION
   !searchparse /file "${ROOT}/app/pct/__init__.py" `__version__ = "` VERSION `"`
 !endif
@@ -584,19 +586,19 @@ Section "!${APP_NAME}" SecApp
   SetDetailsPrint none
   RMDir /r "$INSTDIR\app"
   SetOutPath "$INSTDIR\app"
-  File /r /x "__pycache__" /x "*.pyc" "${ROOT}/app/*.*"
+  File /r /x "__pycache__" /x "*.pyc" "${SRC}\app\*.*"
   SetOutPath "$INSTDIR"
-  File "${ROOT}/Guide.pdf"
-  File "${ROOT}/README.txt"
+  File "${SRC}\Guide.pdf"
+  File "${SRC}\README.txt"
   Delete "$INSTDIR\Uninstall.cmd"
   Delete "$INSTDIR\setup-log.txt.old"
   WriteUninstaller "$INSTDIR\Uninstall.exe"
   SetOutPath "$PLUGINSDIR\installer"
-  File "${ROOT}/installer/install.py"
-  File "${ROOT}/installer/setup_backend.py"
-  File "${ROOT}/installer/requirements-win.txt"
+  File "${SRC}\installer\install.py"
+  File "${SRC}\installer\setup_backend.py"
+  File "${SRC}\installer\requirements-win.txt"
   SetOutPath "$PLUGINSDIR\installer\wheels"
-  File "${ROOT}/installer/wheels/*.whl"
+  File "${SRC}\installer\wheels\*.whl"
   SetOutPath "$PLUGINSDIR"
   File "get-runtime.ps1"
   SetDetailsPrint both
