@@ -1,5 +1,10 @@
 # What changed
 
+## 1.0.8-alpha.2 (test version)
+- Setup copes better with a short break in the internet connection while it downloads the speech models. It waits and carries on from where the download stopped, instead of stopping with an unexpected error. If the internet stays down, it says so in plain words.
+- Windows now fit on smaller screens, such as a laptop with its display set to 150%. Before, the bottom of some windows could be hidden behind the taskbar, including the Next button on the first screens. When a window is too short for everything in it, the contents scroll and the buttons stay in view.
+- The speech models window no longer cuts off the descriptions of the optional models.
+
 ## 1.0.8-alpha.1 (test version)
 The first version shared for testing, and the first under the new name.
 - The app is now called **Secure Coaching Session AI Transcription** (it was Private Coaching Transcriber). Setup moves an existing installation, with its sessions, settings and speech models, to the new name, and renames the firewall rule.

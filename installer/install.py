@@ -31,7 +31,7 @@ from pathlib import Path
 
 APP_ID = "SecureCoachingTranscription"
 APP_NAME = "Secure Coaching Session AI Transcription"
-VERSION = "1.0.8-alpha.1"
+VERSION = "1.0.8-alpha.2"
 FIREWALL_RULE = "Secure Coaching Session AI Transcription - block internet"
 NO_WINDOW = 0x08000000
 IS_WIN = sys.platform == "win32"

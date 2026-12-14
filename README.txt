@@ -1,4 +1,4 @@
-SECURE COACHING SESSION AI TRANSCRIPTION  (version 1.0.8-alpha.1, a test version)
+SECURE COACHING SESSION AI TRANSCRIPTION  (version 1.0.8-alpha.2, a test version)
 Transcribe coaching sessions on your own Windows PC, with no internet connection.
 Created by Panos Malakoudis, Citium Solutions - www.citiumsolutions.co.uk
 Called Private Coaching Transcriber before version 1.0.8.
@@ -9,7 +9,7 @@ you have checked each transcript. Please send your feedback to Panos Malakoudis,
 don't include anything about your clients.
 
 TO INSTALL
-1. Double-click SecureCoachingTranscription-Setup-1.0.8-alpha.1.exe.
+1. Double-click SecureCoachingTranscription-Setup-1.0.8-alpha.2.exe.
    Windows may say it protected your PC, because the app is not yet code-signed.
    Choose "More info", then "Run anyway". Setup needs no administrator rights.
 2. Setup explains what it downloads and from where, checks your computer, and ticks
