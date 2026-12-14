@@ -11,3 +11,11 @@ runtime.new/
 models/
 setup-log.txt
 machine.json
+
+# Development: throwaway data, local models, screenshots, builds
+.dev-data/
+.models/
+.shots/
+dist/
+.venv/
+venv/
