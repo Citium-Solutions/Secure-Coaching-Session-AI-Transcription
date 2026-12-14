@@ -6,8 +6,6 @@ Turn recordings of your coaching sessions into transcripts on your own Windows c
 
 Created by Panos Malakoudis, Citium Solutions ([citiumsolutions.co.uk](https://www.citiumsolutions.co.uk)).
 
-Called Private Coaching Transcriber before version 1.0.8.
-
 <br clear="left">
 
 ## Download
