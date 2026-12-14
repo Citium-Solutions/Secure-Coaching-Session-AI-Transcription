@@ -84,20 +84,63 @@ def _save_installed(models_root: Path, data: dict) -> None:
     _move(tmp, p)
 
 
+# How long to wait before each new try after the connection drops (seconds). About two minutes in all,
+# so a short Wi-Fi or broadband drop can recover. A download that is still making progress keeps going.
+RETRY_WAITS = (3, 6, 12, 20, 30, 45)
+
+
+def _wait(secs: float, cancel) -> None:
+    """Sleep, but stop at once if the user cancels."""
+    end = time.monotonic() + secs
+    while True:
+        if cancel is not None and cancel.is_set():
+            raise DownloadError("Cancelled")
+        left = end - time.monotonic()
+        if left <= 0:
+            return
+        time.sleep(min(0.5, left))
+
+
+def _final(e: BaseException) -> bool:
+    """True for answers that trying again will not change (the site refused, or the file is not there)."""
+    if isinstance(e, urllib.error.HTTPError):
+        return 400 <= e.code < 500 and e.code not in (408, 429)
+    return " 403 " in f" {e} "
+
+
+def _could_not(what: str, url: str, e: BaseException) -> DownloadError:
+    host = urllib.parse.urlparse(url).hostname or ""
+    site = ("Hugging Face (huggingface.co and hf.co)" if "hugging" in url or "hf.co" in url
+            else host or "the download site")
+    return DownloadError(
+        f"Could not download {what} ({e}). Check that this computer is connected to the internet. "
+        f"If you are on a work network, it may block {site}. Ask your IT team to allow it, then try again.")
+
+
+_NETWORK = (urllib.error.URLError, TimeoutError, ConnectionError, OSError)
+
+
 def _fetch(url: str, dest: Path, size: int | None, progress, cancel, label: str, base: int, total: int) -> None:
-    """Download with resume into dest.part, then move into place."""
+    """Download with resume into dest.part, then move into place.
+
+    If the connection drops, or ends before the whole file has arrived, wait and carry on from where
+    it stopped (an HTTP Range request). Each try that gets some of the file starts the waits again."""
     part = dest.with_name(dest.name + ".part")
-    have = part.stat().st_size if part.exists() else 0
-    if size and have > size:
-        part.unlink()
-        have = 0
-    headers = {"Range": f"bytes={have}-"} if have else {}
-    for attempt in range(4):
+    failures = 0
+    while True:
+        have = part.stat().st_size if part.exists() else 0
+        if size and have > size:
+            part.unlink()
+            have = 0
+        if size and have == size:
+            break
+        start = have
+        headers = {"Range": f"bytes={have}-"} if have else {}
         try:
             with _open(url, headers) as r:
                 mode = "ab" if (have and getattr(r, "status", 200) == 206) else "wb"
                 if mode == "wb":
-                    have = 0
+                    have = start = 0
                 with open(part, mode) as f:
                     last = 0.0
                     while True:
@@ -112,23 +155,33 @@ def _fetch(url: str, dest: Path, size: int | None, progress, cancel, label: str,
                         if progress and now - last > 0.25:
                             progress(base + have, total, label)
                             last = now
-            break
-        except (urllib.error.URLError, TimeoutError, ConnectionError, OSError) as e:
-            blocked = (isinstance(e, urllib.error.HTTPError) and 400 <= e.code < 500) or " 403 " in f" {e} "
-            if isinstance(e, DownloadError) or attempt == 3 or blocked:
-                if isinstance(e, DownloadError):
-                    raise
-                host = urllib.parse.urlparse(url).hostname or ""
-                raise DownloadError(
-                    f"Could not download {dest.name} ({e}). If you are on a work network, it may block "
-                    f"{'Hugging Face (huggingface.co and hf.co)' if 'hugging' in url or 'hf.co' in url else host or 'the download site'}. "
-                    "Ask your IT team to allow it, then try again.") from e
-            time.sleep(2 + attempt * 3)
-            have = part.stat().st_size if part.exists() else 0
-            headers = {"Range": f"bytes={have}-"} if have else {}
+            if not size or have >= size:
+                break
+            raise ConnectionError(f"the connection ended after {have:,} of {size:,} bytes")
+        except _NETWORK as e:
+            if have > start:
+                failures = 0            # it was making progress: start the waits again
+            if _final(e) or failures >= len(RETRY_WAITS):
+                raise _could_not(dest.name, url, e) from e
+            _wait(RETRY_WAITS[failures], cancel)
+            failures += 1
     if size and part.stat().st_size != size:
         raise DownloadError(f"{dest.name} did not download completely. Please try again.")
     _move(part, dest)
+
+
+def _get_json(url: str, what: str, cancel=None):
+    """A small download (a list of files), tried again like _fetch if the connection drops."""
+    failures = 0
+    while True:
+        try:
+            with _open(url) as r:
+                return json.loads(r.read())
+        except (*_NETWORK, ValueError) as e:     # ValueError: the answer was cut off part-way
+            if _final(e) or failures >= len(RETRY_WAITS):
+                raise _could_not(what, url, e) from e
+            _wait(RETRY_WAITS[failures], cancel)
+            failures += 1
 
 
 def _sha256(path: Path) -> str:
@@ -149,8 +202,7 @@ def _git_sha1(path: Path) -> str:
 
 
 def hf_file_list(repo: str, revision: str = "main", wanted=HF_FILES) -> list[dict]:
-    with _open(f"{HF}/api/models/{repo}/tree/{revision}") as r:
-        entries = json.load(r)
+    entries = _get_json(f"{HF}/api/models/{repo}/tree/{revision}", f"the list of files for {repo}")
     files = [e for e in entries if e.get("type") == "file" and e.get("path") in wanted]
     if not any(e["path"] == "model.bin" for e in files):
         raise DownloadError(f"The model files were not found at {repo}.")

@@ -19,7 +19,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 QUICK = ["test_dialogs.py", "test_follow.py", "test_lock_click.py", "test_menus.py", "test_migration.py",
-         "test_updates.py", "test_v103.py", "test_engine_fake.py", "test_integration.py"]
+         "test_updates.py", "test_v103.py", "test_download_retry.py", "test_engine_fake.py", "test_integration.py"]
 MODELS = ["test_real_app.py"]
 NETWORK = ["test_update_lock.py"]
 SHOTS = sorted(p.name for p in HERE.glob("shot_*.py"))
