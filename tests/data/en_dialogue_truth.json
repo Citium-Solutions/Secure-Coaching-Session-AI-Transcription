@@ -1,0 +1,98 @@
+[
+ {
+  "role": "coach",
+  "start": 1.0,
+  "end": 6.8,
+  "text": "Hello Sarah, it's good to see you again. What would you like to focus on in our time today?"
+ },
+ {
+  "role": "client",
+  "start": 7.81,
+  "end": 21.24,
+  "text": "Thanks. I've been thinking about the new role. I was offered the team lead position last week, and I'm excited, but I'm also worried that I won't be able to keep my own projects going while managing four people."
+ },
+ {
+  "role": "coach",
+  "start": 22.52,
+  "end": 25.56,
+  "text": "What makes this conversation important for you today?"
+ },
+ {
+  "role": "client",
+  "start": 26.34,
+  "end": 36.19,
+  "text": "Because I have to give my answer by Friday. And if I'm honest, I keep going round in circles. One day I want it, the next day I don't."
+ },
+ {
+  "role": "coach",
+  "start": 37.46,
+  "end": 40.06,
+  "text": "What would you like to have by the end of our session?"
+ },
+ {
+  "role": "client",
+  "start": 40.95,
+  "end": 47.49,
+  "text": "A clear sense of what I actually want. Not what my manager wants, or what looks good on paper."
+ },
+ {
+  "role": "coach",
+  "start": 48.45,
+  "end": 50.46,
+  "text": "How will you know you have that clarity?"
+ },
+ {
+  "role": "client",
+  "start": 51.65,
+  "end": 57.74,
+  "text": "I think I'll feel calmer. Right now there's a knot in my stomach whenever I think about it."
+ },
+ {
+  "role": "coach",
+  "start": 58.68,
+  "end": 62.52,
+  "text": "You mentioned a knot in your stomach. What is that knot telling you?"
+ },
+ {
+  "role": "client",
+  "start": 63.55,
+  "end": 70.09,
+  "text": "That's a good question. Maybe it's telling me I'm scared of failing in front of people I respect."
+ },
+ {
+  "role": "coach",
+  "start": 70.81,
+  "end": 72.77,
+  "text": "What does failing look like to you?"
+ },
+ {
+  "role": "client",
+  "start": 73.92,
+  "end": 79.27,
+  "text": "It looks like the team missing a deadline because I couldn't make a decision fast enough."
+ },
+ {
+  "role": "coach",
+  "start": 80.3,
+  "end": 82.19,
+  "text": "And what would success look like?"
+ },
+ {
+  "role": "client",
+  "start": 83.09,
+  "end": 88.69,
+  "text": "Success would be the team trusting me, and me still having time for the work I love."
+ },
+ {
+  "role": "coach",
+  "start": 89.87,
+  "end": 92.14,
+  "text": "What do you want to take away from today?"
+ },
+ {
+  "role": "client",
+  "start": 93.02,
+  "end": 99.56,
+  "text": "I want to talk to my manager about keeping one project. That would make the decision much easier."
+ }
+]

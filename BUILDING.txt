@@ -1,4 +1,5 @@
 BUILDING AND PUBLISHING SECURE COACHING SESSION AI TRANSCRIPTION
+(For development - tests, tools, releases - see CLAUDE.md. This file covers the basics.)
 Created by Panos Malakoudis, Citium Solutions - www.citiumsolutions.co.uk
 
 WHAT IS HERE
