@@ -40,6 +40,7 @@ WIDTH = 76
 LIBRARIES_MB = 185
 SPEED_MBIT = 50
 RERUN = "Install.cmd"          # what to run again to carry on; Setup.exe's backend changes it to "Setup"
+RETRY_PAUSE = 20               # seconds to wait before trying a model again, so a short internet drop can recover
 
 
 class Stop(Exception):
@@ -243,7 +244,8 @@ def download_models(D, catalog: dict, root: Path, keys: list[str], update: tuple
                 print(flush=True)
                 if attempt == 1 or "403" in str(e):
                     raise SystemExit(f"  {e}\n  Run {RERUN} again to carry on where it stopped.")
-                say(f"{e} Trying again...")
+                say(f"{e} Trying again in {RETRY_PAUSE} seconds...")
+                time.sleep(RETRY_PAUSE)
         if not report:
             print(flush=True)
         say(f"{title}: downloaded and checked.")
