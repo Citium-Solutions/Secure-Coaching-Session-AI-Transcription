@@ -38,7 +38,11 @@ j = jobs.Job("transcribe", "x", "Transcribing", None); j.started_at = time.monot
 print("eta at 25% after 60 s:", jobs.eta_text(j)); assert "3 minutes left" in jobs.eta_text(j)
 j2 = jobs.Job("transcribe", "x", "Transcribing", None); j2.started_at = time.monotonic() - 2; j2.progress = 0.02; j2.estimate = (10, 15)
 print("eta from estimate:", jobs.eta_text(j2)); assert jobs.eta_text(j2) == "about 10 to 15 minutes left"
-assert power.on_battery() is None   # not Windows here
+battery = power.on_battery()
+if power.IS_WIN:
+    assert battery in (True, False, None), battery   # Windows reads the real power state
+else:
+    assert battery is None, battery                  # elsewhere it's always unknown
 
 # --- explanations
 for s in explain.SECTIONS:
