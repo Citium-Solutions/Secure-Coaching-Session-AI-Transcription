@@ -112,7 +112,8 @@ Use Windows Sandbox, never Panos's own account or another account on his compute
   - faster-whisper (CTranslate2, int8) for transcription: Standard is large-v3 turbo, Highest accuracy is large-v3, Light is small.
   - Silero VAD for finding speech, and pyannote segmentation plus NeMo TitaNet (sherpa-onnx) for telling speakers apart.
   - M2M100 1.2B for English translation from 85 languages, with Whisper's own translation for the other 14.
-- **Jobs** (`pct/jobs.py`): one at a time, off the screen thread, at below-normal priority, keeping the computer awake (`pct/power.py`).- **Setup**:
+- **Jobs** (`pct/jobs.py`): one at a time, off the screen thread, at below-normal priority, keeping the computer awake (`pct/power.py`).
+- **Small screens**: `pct/ui/screen_fit.py` shrinks every window to the space above the taskbar as it opens (installed at start-up in `pct/app.py` and `model_manager.pyw`). Where a window can still be too short, its contents scroll and its buttons stay in view: `scrolling_body()` and `scroll_area()` in `pct/ui/common.py`. Build new dialogs with `scrolling_body()` and add them to the list in `tests/test_screen_fit.py`, which checks every window at 1214 x 603 (Windows Sandbox) and 1280 x 672 (a 1920 x 1080 laptop at 150%). `tests/shot_small_screen.py` (with `--shots`) shows the tallest ones at the smaller size.- **Setup**:
   - It installs per user, with no administrator rights, and registers in Settings > Apps.
   - It gets the Python embeddable runtime with `get-runtime.ps1`, which checks its Authenticode signature, then installs pip from `installer/wheels` and the pinned packages and models.
   - It finishes with a speed test and an offline self-test.

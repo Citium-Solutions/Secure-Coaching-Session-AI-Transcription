@@ -18,7 +18,7 @@ from ..engine import Cancelled, EngineError, Models, Transcriber, Translator
 from ..jobs import Job, JobRunner, eta_text
 from ..vault import Vault, shred
 from . import theme
-from .common import Banner, Card, CheckRow, ask, button, label, tell
+from .common import Banner, Card, CheckRow, ask, button, label, scroll_area, tell
 from .dialogs import (AboutDialog, AnonymiseDialog, ConsentDialog, ExportDialog, IcfDialog, NameDialog, PrivacyDialog,
                       SettingsDialog, SpeakersDialog, open_model_manager)
 from .new_session import NewSessionDialog
@@ -254,7 +254,7 @@ class MainWindow(QMainWindow):
         ul.addWidget(self.update_bar)
         self.update_box.hide()
         rl.addWidget(self.update_box)
-        rl.addWidget(self.stack, 1)
+        rl.addWidget(scroll_area(self.stack, horizontal=True), 1)   # scrolls only on a short screen
         h.addWidget(right, 1)
         self.setCentralWidget(root)
         self._update_check = None

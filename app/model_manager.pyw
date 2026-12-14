@@ -15,12 +15,12 @@ if HERE not in sys.path:
 from pathlib import Path  # noqa: E402
 
 from PySide6.QtCore import QObject, Qt, Signal  # noqa: E402
-from PySide6.QtWidgets import (QApplication, QCheckBox, QDialog, QHBoxLayout, QProgressBar, QVBoxLayout,  # noqa: E402
+from PySide6.QtWidgets import (QApplication, QCheckBox, QDialog, QHBoxLayout, QProgressBar,  # noqa: E402
                                QWidget)
 
 from pct import APP_ID, APP_NAME, downloads as D, machine as M, paths  # noqa: E402
-from pct.ui import theme  # noqa: E402
-from pct.ui.common import Banner, Card, ask, button, label, tell  # noqa: E402
+from pct.ui import screen_fit, theme  # noqa: E402
+from pct.ui.common import Banner, Card, ask, button, label, scrolling_body, tell  # noqa: E402
 
 
 class Bridge(QObject):
@@ -41,9 +41,7 @@ class ModelManager(QDialog):
         self.bridge = Bridge()
         self.bridge.progress.connect(self._progress)
         self.bridge.done.connect(self._done)
-        lay = QVBoxLayout(self)
-        lay.setContentsMargins(26, 22, 26, 20)
-        lay.setSpacing(10)
+        lay, outer = scrolling_body(self)        # on a short screen the list scrolls; the buttons stay in view
         lay.addWidget(label("Speech and translation models", "H1"))
         lay.addWidget(Banner("This window downloads from GitHub and Hugging Face. The transcriber itself stays "
                              "offline and is not running any of this. Each model is pinned to the exact version "
@@ -96,22 +94,22 @@ class ModelManager(QDialog):
         lay.addWidget(box)
         self.bridge.speed.connect(self._speed_done)
         self._describe()
+        lay.addStretch(1)
         self.space = label("", "Small")
-        lay.addWidget(self.space)
+        outer.addWidget(self.space)
         self.bar = QProgressBar()
         self.bar.setRange(0, 1000)
         self.bar.hide()
         self.status = label("", "Muted")
-        lay.addWidget(self.bar)
-        lay.addWidget(self.status)
-        lay.addStretch(1)
+        outer.addWidget(self.bar)
+        outer.addWidget(self.status)
         row = QHBoxLayout()
         row.addStretch(1)
         self.close_btn = button("Close")
         self.apply_btn = button("Apply changes", primary=True)
         row.addWidget(self.close_btn)
         row.addWidget(self.apply_btn)
-        lay.addLayout(row)
+        outer.addLayout(row)
         self.close_btn.clicked.connect(self.close)
         self.apply_btn.clicked.connect(self._apply)
         for cb in self.rows.values():
@@ -253,6 +251,7 @@ def coaches_in_other_languages(settings: dict) -> bool:
 def main():
     app = QApplication(sys.argv)
     theme.apply(app)
+    screen_fit.install(app)
     w = ModelManager()
     w.show()
     return app.exec()

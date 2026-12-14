@@ -14,7 +14,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QDateEdi
 from .. import APP_NAME, PRERELEASE, anonymise, audio, export, offline, paths, version_label
 from ..engine import Models
 from . import theme
-from .common import WrapCheck, Banner, Card, CheckRow, ask, button, label, tell
+from .common import WrapCheck, Banner, Card, CheckRow, ask, button, label, scrolling_body, tell
 from .new_session import PURPOSES
 from .vault_dialogs import NewPassphraseDialog, retention_combo
 
@@ -110,6 +110,7 @@ class ExportDialog(QDialog):
         grid.addWidget(self.names, 1, 1)
         grid.addWidget(label("Folder", wrap=False), 2, 0)
         row, self.folder, warn = _folder_row(self, default_export_dir(settings))
+        row.setContentsMargins(0, 0, 0, 0)      # in line with the field above, and not squeezed
         w = QWidget()
         w.setLayout(row)
         grid.addWidget(w, 2, 1)
@@ -260,9 +261,7 @@ class AnonymiseDialog(QDialog):
         self.patterns: list[str] = []
         self.setWindowTitle("Anonymised copy")
         self.setMinimumSize(640, 620)
-        lay = QVBoxLayout(self)
-        lay.setContentsMargins(26, 22, 26, 20)
-        lay.setSpacing(10)
+        lay, outer = scrolling_body(self)        # on a short screen this scrolls; Cancel and Next stay in view
         lay.addWidget(label("Make an anonymised copy", "H1"))
         lay.addWidget(label("This saves a copy of the transcript as a file, with names and other details that could "
                             "identify your client replaced: for example Maria becomes [name], and email addresses "
@@ -308,7 +307,7 @@ class AnonymiseDialog(QDialog):
         nxt = button("Next", primary=True)
         btns.addWidget(cancel)
         btns.addWidget(nxt)
-        lay.addLayout(btns)
+        outer.addLayout(btns)
         cancel.clicked.connect(self.reject)
         nxt.clicked.connect(self._next)
         addb.clicked.connect(self._add)
@@ -483,9 +482,7 @@ class ConsentDialog(QDialog):
         c = dict(meta.get("consent") or {})
         self.setWindowTitle("Consent record")
         self.setMinimumSize(580, 560)
-        lay = QVBoxLayout(self)
-        lay.setContentsMargins(26, 22, 26, 20)
-        lay.setSpacing(10)
+        lay, outer = scrolling_body(self)        # on a short screen this scrolls; Cancel and Save stay in view
         lay.addWidget(label("Consent record", "H1"))
         lay.addWidget(label("What you recorded when you added this session. You can add to it, for example when a "
                             "client gives written permission for ICF assessment later.", "Muted"))
@@ -534,7 +531,7 @@ class ConsentDialog(QDialog):
         ok = button("Save", primary=True)
         btns.addWidget(cancel)
         btns.addWidget(ok)
-        lay.addLayout(btns)
+        outer.addLayout(btns)
         cancel.clicked.connect(self.reject)
         ok.clicked.connect(self._ok)
 

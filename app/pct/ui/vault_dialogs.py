@@ -13,7 +13,7 @@ from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QFileDialog, QHBox
 from .. import APP_NAME, languages, paths
 from ..vault import Vault, VaultError, WrongKey, passphrase_problem
 from . import theme
-from .common import Banner, Card, ask, button, label, tell
+from .common import Banner, Card, ask, button, label, scroll_area, tell
 
 RETENTION_CHOICES = [(30, "30 days"), (60, "60 days"), (90, "90 days"), (180, "6 months"), (365, "1 year"),
                      (0, "Until I delete them")]
@@ -73,7 +73,7 @@ class SetupDialog(QDialog):
         outer.setContentsMargins(34, 28, 34, 24)
         outer.setSpacing(14)
         self.stack = QStackedWidget()
-        outer.addWidget(self.stack, 1)
+        outer.addWidget(self.stack, 1)       # each page scrolls on a short screen; Back and Next stay in view
         nav = QHBoxLayout()
         self.step = label("", "Small", wrap=False)
         nav.addWidget(self.step)
@@ -132,7 +132,7 @@ class SetupDialog(QDialog):
         lay.addStretch(1)
         from .brand import credit_row
         lay.addWidget(credit_row(56))
-        self.stack.addWidget(w)
+        self.stack.addWidget(scroll_area(w))
 
         for sections in ([explain.OFFLINE, explain.FIREWALL], [explain.ENCRYPTION], [explain.SOURCES]):
             w, lay = self._page(sections[0]["title"])
@@ -159,7 +159,7 @@ class SetupDialog(QDialog):
         lay.addStretch(1)
         self.p1.textChanged.connect(self._check_pass)
         self.p2.textChanged.connect(self._check_pass)
-        self.stack.addWidget(w)
+        self.stack.addWidget(scroll_area(w))
 
         w, lay = self._page("Your recovery key", "If you forget your passphrase, this key is the only other way "
                             "into your sessions. Keep it somewhere safe, away from this computer: printed in a "
@@ -188,7 +188,7 @@ class SetupDialog(QDialog):
         copy.clicked.connect(lambda: (QGuiApplication.clipboard().setText(self.recovery), copy.setText("Copied")))
         save.clicked.connect(self._save_key)
         self.key_ok.toggled.connect(lambda _=None: self._update_nav())
-        self.stack.addWidget(w)
+        self.stack.addWidget(scroll_area(w))
 
         w, lay = self._page("A few preferences", "You can change these later in Settings.")
         inner = QWidget()

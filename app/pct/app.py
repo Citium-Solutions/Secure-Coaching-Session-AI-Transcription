@@ -195,12 +195,13 @@ def main(argv=None) -> int:
             pass
 
     from PySide6.QtWidgets import QApplication
-    from .ui import theme
+    from .ui import screen_fit, theme
     from .ui.common import tell
     app = QApplication(argv)
     app.setApplicationName(APP_NAME)
     app.setOrganizationName(APP_ID)
     theme.apply(app)
+    screen_fit.install(app)
     app.setWindowIcon(theme.app_icon())
     sys.excepthook = _excepthook
 

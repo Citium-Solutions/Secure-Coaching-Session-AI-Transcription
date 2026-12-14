@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from PySide6.QtCore import Qt, Signal
-from PySide6.QtWidgets import (QCheckBox, QFrame, QHBoxLayout, QLabel, QMessageBox, QPushButton, QSizePolicy,
-                               QVBoxLayout, QWidget)
+from PySide6.QtCore import QEvent, QSize, Qt, QTimer, Signal
+from PySide6.QtWidgets import (QCheckBox, QFrame, QHBoxLayout, QLabel, QMessageBox, QPushButton, QScrollArea,
+                               QSizePolicy, QStackedWidget, QVBoxLayout, QWidget)
 
 from . import theme
 
@@ -179,6 +179,94 @@ def hbox(*widgets, spacing: int = 8, margins=(0, 0, 0, 0)) -> QWidget:
         else:
             lay.addWidget(x)
     return w
+
+
+def _smallest_height(w: QWidget, width: int) -> int:
+    """The least height w's contents fit in at this width: all their wrapped text showing, and anything that can
+    shrink (a table or a list) at its smallest. For a stack of pages, that of the page showing."""
+    if isinstance(w, QStackedWidget):
+        w = w.currentWidget()
+        if w is None:
+            return 0
+    lay = w.layout()
+    if lay is None:
+        return max(w.minimumHeight(), w.minimumSizeHint().height())
+    need = lay.totalMinimumHeightForWidth(width) if lay.hasHeightForWidth() else lay.totalMinimumSize().height()
+    return max(w.minimumHeight(), need)
+
+
+class _ScrollArea(QScrollArea):
+    """Scrolls only when the window is too short for even the smallest size of its contents; until then they
+    fill it and shrink, as if there were no scrolling area. And it asks for all the room they'd like, so the
+    window opens at its usual size. (A plain QScrollArea starts scrolling as soon as its contents can't have
+    their preferred height, and asks for no more than about 24 lines.)"""
+
+    def __init__(self, inner: QWidget, horizontal: bool):
+        super().__init__()
+        self.setFrameShape(QFrame.NoFrame)
+        self.setHorizontalScrollBarPolicy(Qt.ScrollBarAsNeeded if horizontal else Qt.ScrollBarAlwaysOff)
+        self.setWidgetResizable(False)                 # this class sizes the contents itself, in _fit
+        self.setWidget(inner)
+        inner.installEventFilter(self)
+        if isinstance(inner, QStackedWidget):
+            inner.currentChanged.connect(lambda _: self._fit_soon())
+        self._waiting = False
+
+    def sizeHint(self) -> QSize:
+        inner = self.widget()
+        hint = inner.sizeHint()
+        if inner.hasHeightForWidth():                  # wrapped text: its height depends on its width
+            hint.setHeight(max(hint.height(), inner.heightForWidth(hint.width())))
+        return hint
+
+    def eventFilter(self, obj, event):
+        if obj is self.widget() and event.type() == QEvent.Type.LayoutRequest:
+            self._fit_soon()                           # the contents changed: check the room again
+        return super().eventFilter(obj, event)
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self._fit()
+
+    def _fit_soon(self) -> None:
+        if not self._waiting:
+            self._waiting = True
+            QTimer.singleShot(0, self._fit)
+
+    def _fit(self) -> None:
+        self._waiting = False
+        inner = self.widget()
+        if inner is None:
+            return
+        room = self.maximumViewportSize()             # the room inside, without scroll bars
+        width = room.width()
+        need = _smallest_height(inner, width)
+        if need > room.height():                       # it will scroll: leave room for the scroll bar
+            width -= self.verticalScrollBar().sizeHint().width()
+            need = _smallest_height(inner, width)
+        if self.horizontalScrollBarPolicy() != Qt.ScrollBarAlwaysOff:
+            width = max(width, inner.minimumSizeHint().width())
+        inner.resize(width, max(need, room.height()))
+
+
+def scroll_area(inner: QWidget, horizontal: bool = False) -> QScrollArea:
+    """A frameless area that scrolls `inner` only when the window is too short for it: on a small screen, or with
+    larger text. When there's room, `inner` fills it and shrinks to fit, so nothing changes."""
+    return _ScrollArea(inner, horizontal)
+
+
+def scrolling_body(window: QWidget, margins=(26, 22, 26, 20), spacing: int = 10) -> tuple[QVBoxLayout, QVBoxLayout]:
+    """A dialog's layout whose contents scroll when the window is too short for them, above a row that always
+    stays in view. Returns (body, outer): add the contents to body, and the buttons to outer."""
+    outer = QVBoxLayout(window)
+    outer.setContentsMargins(*margins)
+    outer.setSpacing(spacing)
+    inner = QWidget()
+    body = QVBoxLayout(inner)
+    body.setContentsMargins(0, 0, 0, 0)
+    body.setSpacing(spacing)
+    outer.addWidget(scroll_area(inner), 1)
+    return body, outer
 
 
 def ask(parent, title: str, text: str, yes: str = "Yes", no: str = "Cancel", danger: bool = False) -> bool:
