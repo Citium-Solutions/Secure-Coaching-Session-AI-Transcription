@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+*.part
+*.tmp
+# Built installers belong in GitHub Releases, not in the repository
+*.exe
+dist/
+# What Setup downloads on the user's computer
+runtime/
+runtime.new/
+models/
+setup-log.txt
+machine.json

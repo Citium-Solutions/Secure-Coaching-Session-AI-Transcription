@@ -1,0 +1,32 @@
+Secure Coaching Session AI Transcription uses the following open-source software and models.
+Each is the work of its authors and is used under the licence named.
+
+SOFTWARE
+Python 3.12 (Python Software Foundation Licence), downloaded from python.org during setup
+faster-whisper 1.2.1 (MIT), SYSTRAN
+CTranslate2 4.9.3 (MIT), OpenNMT
+sherpa-onnx 2.0.4 (Apache 2.0), k2-fsa / Next-gen Kaldi, includes ONNX Runtime (MIT), Microsoft
+PySide6 and Qt 6.12 (LGPL 3.0), The Qt Company. Installed unmodified from PyPI as separate libraries.
+PyAV 19.1 (BSD 3-Clause), with FFmpeg libraries (LGPL 2.1 or later) and LAME (LGPL)
+NumPy (BSD 3-Clause)
+cryptography (Apache 2.0 or BSD), Python Cryptographic Authority, uses OpenSSL (Apache 2.0)
+python-docx (MIT), lxml (BSD 3-Clause), typing_extensions (PSF)
+sounddevice (MIT) with PortAudio (MIT)
+tokenizers (Apache 2.0), Hugging Face
+SentencePiece (Apache 2.0), Google
+tqdm (MPL 2.0 and MIT), colorama (BSD 3-Clause), PyYAML (MIT), cffi (MIT), pycparser (BSD 3-Clause)
+
+MODELS (downloaded during setup, run on this computer only)
+Whisper large-v3, large-v3-turbo and small (MIT), OpenAI. CTranslate2 conversions by SYSTRAN and
+Mobius Labs, on Hugging Face (Systran/faster-whisper-*, dropbox-dash/faster-whisper-large-v3-turbo).
+M2M100 1.2B translation model (MIT), Meta AI. CTranslate2 int8 conversion by jncraton, on Hugging Face.
+Silero VAD (MIT), Silero Team.
+pyannote segmentation 3.0 (MIT), CNRS / pyannote. ONNX export by k2-fsa.
+TitaNet small speaker embedding (CC BY 4.0), NVIDIA NeMo. ONNX export by k2-fsa.
+
+The full licence texts are available from each project's website and are included inside the
+installed packages (in the runtime folder, under Lib\site-packages).
+
+This app was designed with the ICF Code of Ethics and ICF's published requirements for
+performance evaluation transcripts in mind. It is not made, endorsed or certified by the
+International Coaching Federation. "ICF" is a trademark of the International Coaching Federation.

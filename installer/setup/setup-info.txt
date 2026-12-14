@@ -1,0 +1,39 @@
+WHAT SETUP DOES
+
+1. Copies the app into your own user folder. It needs no administrator rights.
+
+2. Downloads the Python runtime the app runs on: 11 MB from python.org. Setup checks that it is signed by the Python Software Foundation.
+
+3. Downloads the app's software libraries: about 185 MB from pypi.org, the official Python package index. Each file must match the fingerprint (SHA-256) written into Setup, or it is refused.
+
+4. Downloads the speech models you choose: 1.7 GB for the main one, from huggingface.co and github.com. Optional models add up to 4.8 GB more. Each file is checked against its published fingerprint.
+
+5. Measures how fast this computer runs the main model, then tests everything offline.
+
+In total: about 1.9 GB to download, or 6.7 GB with every optional model. At 50 Mbit/s that takes about 5 to 20 minutes. You can keep using the computer while Setup works. If Setup stops part way, running it again carries on from where it stopped.
+
+
+WHAT CHANGES ON THIS COMPUTER
+
+- The app's own folder. You can choose where on a later page.
+- A Start menu shortcut, and a desktop shortcut if you want one.
+- An entry in Settings > Apps, so you can uninstall it like any other app.
+- If you choose it: a Windows Firewall rule that blocks the transcriber from the internet.
+
+
+YOUR PRIVACY
+
+Setup only downloads. The download sites see an ordinary download request, as with any website. Nothing about you or your sessions is sent anywhere.
+
+Once it is installed, the app works offline. Recordings and transcripts stay on this computer, encrypted. The speech models are fixed files that run here: they do not learn from your sessions, and nothing is sent to the people who made them.
+
+When the app starts, a small separate program asks GitHub, where the app is published, whether a newer version is out. It sends nothing about you or your sessions, and it never installs anything. You can turn it off in the app's Settings.
+
+
+ABOUT THE APP
+
+Secure Coaching Session AI Transcription was created by Panos Malakoudis, Citium Solutions (www.citiumsolutions.co.uk). It was called Private Coaching Transcriber until version 1.0.8. If that is installed, Setup moves it, with your sessions and speech models, to the new name.
+
+It is designed around the ICF Code of Ethics (2025), ICF's guidance on using AI in coaching practice, and ICF's credentialing requirements for recordings and transcripts. It is not made, endorsed or certified by the International Coaching Federation. You remain responsible for your ethical and legal obligations, including your clients' consent.
+
+The app is built from open-source software and models. Their licences are listed in the app, under About and licences.

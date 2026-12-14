@@ -1,0 +1,51 @@
+BUILDING AND PUBLISHING SECURE COACHING SESSION AI TRANSCRIPTION
+Created by Panos Malakoudis, Citium Solutions - www.citiumsolutions.co.uk
+
+WHAT IS HERE
+  app\                  The app itself (Python and Qt): main.pyw, model_manager.pyw and the pct
+                        package. models.json pins every speech model to an exact, tested version.
+  installer\            The setup steps that run on the user's computer:
+                          setup_backend.py   run by Setup.exe: libraries, models, speed test, final check
+                          install.py         shared steps, and the older console installer
+                          requirements-win.txt  every library pinned, with its SHA-256 fingerprint
+                          wheels\            pip, so the runtime can install the libraries
+  installer\setup\      Setup.exe itself: setup.nsi (the NSIS script), get-runtime.ps1,
+                        setup-info.txt (the "Before you install" page), app.ico and the pictures.
+  Guide.pdf, README.txt  Copied into the install folder by Setup.
+  Install.cmd           The older console installer, for IT teams that prefer a script.
+
+BUILD SETUP.EXE ON WINDOWS
+  1. Install NSIS 3.08 or later from https://nsis.sourceforge.io
+  2. Open a Command Prompt in installer\setup and run:
+        "C:\Program Files (x86)\NSIS\makensis.exe" setup.nsi
+     It makes SecureCoachingTranscription-Setup-<version>.exe in the same folder. The version
+     comes from app\pct\__init__.py, so change it there (and VERSION in installer\install.py).
+     A version with a hyphen, such as 1.0.8-alpha.1, is a test version: the app and Setup say so.
+  Setup.exe is small (about 2.4 MB): it downloads the Python runtime, the libraries and the
+  models while it runs, and checks every file before using it.
+
+SIGN IT (once you have a code-signing certificate)
+  Pass the signing command to makensis, with %1 where the file name goes. NSIS then signs the
+  uninstaller and Setup.exe as it builds them, for example:
+     makensis "-DSIGN=signtool sign /fd SHA256 /tr http://timestamp.acs.microsoft.com /td SHA256 <your signing options> %1" setup.nsi
+
+SWITCHES FOR IT TEAMS
+  Setup.exe /S                 install silently, with the recommended choices (no firewall rule)
+  Setup.exe /S /D=C:\Path      the same, in another folder (/D must come last)
+  Uninstall.exe /S             uninstall silently; sessions are kept
+
+TEST ON A REAL WINDOWS PC BEFORE PUBLISHING
+  - A fresh install, with and without the optional models and the firewall rule.
+  - An update over the previous version: Setup should offer Update or Uninstall, and an
+    update should keep sessions, settings and models.
+  - An update over 1.0.7 or earlier (called Private Coaching Transcriber): the app folder,
+    sessions and firewall rule should move to the new name.
+  - Stopping Setup part way, then running it again: it should carry on.
+  - Uninstalling from Settings > Apps, and from Setup, once keeping sessions and once
+    deleting them.
+
+PUBLISH A NEW VERSION
+  On GitHub, create a release for the tag v<version> as a draft, attach Setup.exe, add its
+  SHA-256 fingerprint and what changed (from CHANGELOG.md), then publish it. Mark a test
+  version (alpha or beta) as a pre-release: GitHub then leaves it out of "latest", so only
+  people you send the link to will find it.

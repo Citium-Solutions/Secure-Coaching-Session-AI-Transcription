@@ -1,0 +1,254 @@
+"""Downloads AI models. Used only by the installer, the model manager and the update check.
+
+The transcriber app itself never imports this module: it has the network lock
+switched on and contains no code that connects to the internet. This module
+runs in those separate programs, and checks every file it downloads
+against a published SHA-256 hash (pinned here for GitHub files, and as listed
+by Hugging Face for model weights).
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import shutil
+import ssl
+import tarfile
+import tempfile
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from pathlib import Path
+
+USER_AGENT = "SecureCoachingTranscription-setup/1.0"
+HF = "https://huggingface.co"
+HF_FILES = ("config.json", "preprocessor_config.json", "model.bin", "tokenizer.json",
+            "vocabulary.json", "vocabulary.txt")
+
+
+class DownloadError(Exception):
+    pass
+
+
+def _move(src, dst, attempts: int = 60) -> None:
+    """Rename, retrying while Windows Defender scans a freshly downloaded file (big models take a while)."""
+    for i in range(attempts):
+        try:
+            os.replace(src, dst)
+            return
+        except PermissionError:
+            if i == attempts - 1:
+                raise
+            time.sleep(0.5)
+
+
+def _context():
+    try:  # pip carries truststore, which uses the Windows certificate store (works behind company proxies)
+        from pip._vendor import truststore
+        return truststore.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+    except Exception:
+        return ssl.create_default_context()
+
+
+_CTX = None
+
+
+def _open(url: str, headers: dict | None = None, timeout: int = 60):
+    global _CTX
+    if _CTX is None:
+        _CTX = _context()
+    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, **(headers or {})})
+    return urllib.request.urlopen(req, timeout=timeout, context=_CTX)
+
+
+def load_catalog(path: Path) -> dict:
+    with open(path, "r", encoding="utf-8") as f:
+        return json.load(f)
+
+
+def installed(models_root: Path) -> dict:
+    try:
+        with open(Path(models_root) / "installed.json", "r", encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {}
+
+
+def _save_installed(models_root: Path, data: dict) -> None:
+    p = Path(models_root) / "installed.json"
+    tmp = p.with_suffix(".tmp")
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(data, f, indent=2)
+    _move(tmp, p)
+
+
+def _fetch(url: str, dest: Path, size: int | None, progress, cancel, label: str, base: int, total: int) -> None:
+    """Download with resume into dest.part, then move into place."""
+    part = dest.with_name(dest.name + ".part")
+    have = part.stat().st_size if part.exists() else 0
+    if size and have > size:
+        part.unlink()
+        have = 0
+    headers = {"Range": f"bytes={have}-"} if have else {}
+    for attempt in range(4):
+        try:
+            with _open(url, headers) as r:
+                mode = "ab" if (have and getattr(r, "status", 200) == 206) else "wb"
+                if mode == "wb":
+                    have = 0
+                with open(part, mode) as f:
+                    last = 0.0
+                    while True:
+                        if cancel is not None and cancel.is_set():
+                            raise DownloadError("Cancelled")
+                        chunk = r.read(1 << 20)
+                        if not chunk:
+                            break
+                        f.write(chunk)
+                        have += len(chunk)
+                        now = time.monotonic()
+                        if progress and now - last > 0.25:
+                            progress(base + have, total, label)
+                            last = now
+            break
+        except (urllib.error.URLError, TimeoutError, ConnectionError, OSError) as e:
+            blocked = (isinstance(e, urllib.error.HTTPError) and 400 <= e.code < 500) or " 403 " in f" {e} "
+            if isinstance(e, DownloadError) or attempt == 3 or blocked:
+                if isinstance(e, DownloadError):
+                    raise
+                host = urllib.parse.urlparse(url).hostname or ""
+                raise DownloadError(
+                    f"Could not download {dest.name} ({e}). If you are on a work network, it may block "
+                    f"{'Hugging Face (huggingface.co and hf.co)' if 'hugging' in url or 'hf.co' in url else host or 'the download site'}. "
+                    "Ask your IT team to allow it, then try again.") from e
+            time.sleep(2 + attempt * 3)
+            have = part.stat().st_size if part.exists() else 0
+            headers = {"Range": f"bytes={have}-"} if have else {}
+    if size and part.stat().st_size != size:
+        raise DownloadError(f"{dest.name} did not download completely. Please try again.")
+    _move(part, dest)
+
+
+def _sha256(path: Path) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def _git_sha1(path: Path) -> str:
+    size = path.stat().st_size
+    h = hashlib.sha1(f"blob {size}\0".encode())
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def hf_file_list(repo: str, revision: str = "main", wanted=HF_FILES) -> list[dict]:
+    with _open(f"{HF}/api/models/{repo}/tree/{revision}") as r:
+        entries = json.load(r)
+    files = [e for e in entries if e.get("type") == "file" and e.get("path") in wanted]
+    if not any(e["path"] == "model.bin" for e in files):
+        raise DownloadError(f"The model files were not found at {repo}.")
+    return files
+
+
+def plan(entry: dict) -> list[dict]:
+    """The files to fetch for one catalog entry, with sizes and how to check them."""
+    if entry["type"] == "files":
+        return [dict(f) for f in entry["files"]]
+    if entry["type"] == "hf":
+        out = []
+        rev = entry.get("revision", "main")
+        for e in hf_file_list(entry["repo"], rev, tuple(entry.get("include") or HF_FILES)):
+            item = {"url": f"{HF}/{entry['repo']}/resolve/{rev}/{e['path']}", "name": e["path"], "size": e.get("size")}
+            if e.get("lfs"):
+                item["sha256"] = e["lfs"]["oid"]
+                item["size"] = e["lfs"].get("size", item["size"])
+            else:
+                item["git_sha1"] = e.get("oid")
+            out.append(item)
+        return out
+    raise DownloadError(f"Unknown model type {entry['type']}")
+
+
+def install_model(key: str, catalog: dict, models_root: Path, progress=None, cancel=None) -> None:
+    entry = catalog[key]
+    models_root = Path(models_root)
+    models_root.mkdir(parents=True, exist_ok=True)
+    final = models_root / entry["folder"]
+    work = models_root / (entry["folder"] + ".download")
+    work.mkdir(parents=True, exist_ok=True)
+    files = plan(entry)
+    total = sum(int(f.get("size") or 0) for f in files)
+    base = 0
+    for f in files:
+        name = f.get("name") or f["url"].rsplit("/", 1)[-1]
+        dest = work / name
+        if not (dest.exists() and f.get("size") and dest.stat().st_size == f["size"]):
+            _fetch(f["url"], dest, f.get("size"), progress, cancel, entry["title"], base, total)
+        if f.get("sha256") and _sha256(dest) != f["sha256"]:
+            dest.unlink()
+            raise DownloadError(f"{name} did not pass its integrity check. Please try again.")
+        if f.get("git_sha1") and _git_sha1(dest) != f["git_sha1"]:
+            dest.unlink()
+            raise DownloadError(f"{name} did not pass its integrity check. Please try again.")
+        if f.get("extract"):
+            with tarfile.open(dest, "r:*") as tar:
+                for member, target in f["extract"].items():
+                    src = tar.extractfile(member)
+                    if src is None:
+                        raise DownloadError(f"{member} is missing from {name}.")
+                    with open(work / target, "wb") as out:
+                        shutil.copyfileobj(src, out)
+            dest.unlink()
+        base += int(f.get("size") or 0)
+        if progress:
+            progress(base, total, entry["title"])
+    if final.exists():
+        shutil.rmtree(final)
+    _move(work, final)
+    data = installed(models_root)
+    data[key] = {k: v for k, v in entry.items() if k not in ("files", "type")}
+    data[key]["installed"] = time.strftime("%Y-%m-%d")
+    data[key]["pin"] = pin(entry)
+    _save_installed(models_root, data)
+
+
+def pin(entry: dict) -> str:
+    """The exact version a catalog entry asks for: a Hugging Face revision, or the files' fingerprints."""
+    if entry.get("type") == "hf":
+        return f"hf:{entry.get('repo')}@{entry.get('revision', 'main')}"
+    return "files:" + hashlib.sha256("|".join(f.get("sha256", "") for f in entry.get("files", [])).encode()).hexdigest()[:16]
+
+
+def update_available(key: str, catalog: dict, have: dict) -> bool:
+    """True when this version of the app was tested with a different version of an installed model."""
+    entry, inst = catalog.get(key), have.get(key)
+    if not entry or not inst:
+        return False
+    if inst.get("pin"):
+        return inst["pin"] != pin(entry)
+    if entry.get("type") == "hf":           # installed before pins were recorded (1.0.4 and earlier)
+        return (inst.get("repo"), inst.get("revision")) != (entry.get("repo"), entry.get("revision"))
+    return False
+
+
+def remove_model(key: str, models_root: Path) -> None:
+    models_root = Path(models_root)
+    data = installed(models_root)
+    entry = data.pop(key, None)
+    if entry:
+        shutil.rmtree(models_root / entry["folder"], ignore_errors=True)
+    _save_installed(models_root, data)
+
+
+def free_space_mb(path: Path) -> int:
+    path = Path(path)
+    while not path.exists():
+        path = path.parent
+    return int(shutil.disk_usage(path).free / 1e6)
