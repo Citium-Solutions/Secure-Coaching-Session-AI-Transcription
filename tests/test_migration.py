@@ -68,4 +68,17 @@ finally:
     P.os.replace = real
 assert d == root / "PrivateCoachingTranscriber", d
 print("5 in use: kept using", d.name)
+
+# 6. settings.json: a setting an earlier version kept (the export folder) is dropped the first time this one starts.
+import json
+from pct import paths as P
+os.environ["PCT_DATA_DIR"] = str(root / "settings-test")
+P.data_dir()
+with open(P.settings_path(), "w", encoding="utf-8") as f:
+    json.dump({"auto_lock_minutes": 5, "last_export_dir": "C:\\Clients\\Someone"}, f)
+assert P.tidy_settings_file() is True
+stored = json.load(open(P.settings_path(), encoding="utf-8"))
+assert "last_export_dir" not in stored and stored["auto_lock_minutes"] == 5, stored
+assert P.tidy_settings_file() is False, "nothing left to drop"
+print("6 settings tidied: the export folder is gone, the rest kept")
 print("MIGRATION TESTS OK")

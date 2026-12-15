@@ -214,6 +214,7 @@ def main(argv=None) -> int:
     from .ui.vault_dialogs import NewPassphraseDialog, SetupDialog, UnlockDialog
     from .vault import Vault
 
+    paths.tidy_settings_file()                 # drops settings an earlier version kept but this one doesn't
     settings = paths.load_settings()
     vault = Vault(paths.vault_dir())
     if not vault.exists():

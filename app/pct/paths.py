@@ -146,6 +146,20 @@ def remember_language(s: dict, code: str) -> None:
     s["recent_languages"] = ([code] + [c for c in s.get("recent_languages") or [] if c != code])[:RECENT_LANGUAGES]
 
 
+def tidy_settings_file() -> bool:
+    """Rewrite settings.json without settings this version no longer keeps (such as the export folder, dropped in
+    1.0.8-alpha.4). True if it was rewritten. Run once at start-up."""
+    try:
+        with open(settings_path(), "r", encoding="utf-8") as f:
+            stored = json.load(f)
+    except (OSError, ValueError):
+        return False
+    if not isinstance(stored, dict) or set(stored) <= set(DEFAULT_SETTINGS):
+        return False
+    save_settings(load_settings())
+    return True
+
+
 def save_settings(s: dict) -> None:
     p = settings_path()
     tmp = p.with_suffix(".tmp")
