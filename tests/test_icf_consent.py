@@ -10,7 +10,7 @@ os.environ["QT_QPA_PLATFORM"] = "offscreen"; os.environ["PCT_DATA_DIR"] = tempfi
 from pct import offline  # noqa: E402
 
 offline.enable()
-from PySide6.QtWidgets import QApplication, QLabel  # noqa: E402
+from PySide6.QtWidgets import QApplication, QLabel, QPushButton  # noqa: E402
 
 app = QApplication([])
 from pct import audio as A, export, paths, store as S, transcript as T  # noqa: E402
@@ -72,28 +72,28 @@ d = DL.IcfDialog(meta, segs, s, True)
 assert d.consent_btn is None
 print("2 no button where the update couldn't be saved")
 
-# 3. With one: the buttons are there. Cancelling changes nothing. Check again, or saving the consent record without
-# the permission, checks again and says it's still not recorded. Saving the permission passes the check here and now.
+# 3. With one: the button is there, and no separate Check again (saving the consent record checks again). Cancelling
+# changes nothing. Saving without the permission checks again and says it's still not recorded. Saving the
+# permission passes the check here and now.
 saved = []
 d = DL.IcfDialog(meta, segs, s, True, on_consent_saved=saved.append)
-assert d.consent_btn is not None and d.consent_btn.text() == "Update the consent record..."
-assert d.check_btn is not None and d.check_btn.text() == "Check again" and d.checked_note is None
+assert d.consent_btn is not None and d.consent_btn.text() == "Update the consent record..." and d.checked_note is None
+assert not [b for b in d.findChildren(QPushButton) if b.text() == "Check again"]
 DL.ConsentDialog.exec = lambda self: False
 d.consent_btn.click(); app.processEvents()
-assert not saved and meta["consent"]["icf_release"] is False and d.consent_btn is not None
-d.check_btn.click(); app.processEvents()
-assert d.checked_note is not None and d.checked_note.text() == "Checked again: still not recorded."
+assert not saved and meta["consent"]["icf_release"] is False and d.consent_btn is not None and d.checked_note is None
 DL.ConsentDialog.exec = save_without_permission
 d.consent_btn.click(); app.processEvents()
-assert saved == [meta] and meta["consent"]["icf_release"] is False and d.checked_note is not None
+assert saved == [meta] and meta["consent"]["icf_release"] is False
+assert d.checked_note is not None and d.checked_note.text() == "Checked again: still not recorded."
 DL.ConsentDialog.exec = tick_and_save
 d.consent_btn.click(); app.processEvents()
 assert opened_for_icf == [True], "opened from Files for ICF, with its note"
 assert saved == [meta, meta] and meta["consent"]["icf_release"] is True and "icf" in meta["consent"]["purposes"]
-assert d.consent_btn is None and d.check_btn is None, "the buttons go once the permission is recorded"
+assert d.consent_btn is None and d.checked_note is None, "the button goes once the permission is recorded"
 ok = [r for r in d.results if "written permission" in r["text"]]
 assert ok and ok[0]["level"] == "ok", ok
-print("3 cancelling changes nothing; Check again says it's still not recorded; saving the permission passes the check")
+print("3 cancelling changes nothing; saving without the permission says so; saving it passes the check")
 
 # 4. From the app: the update is saved in the vault and noted in the session's history.
 m = S.new_meta(label="Session 26 Oct 2026", language="en", duration=100.5, status="ready", tracks=[{"name": "mix"}],

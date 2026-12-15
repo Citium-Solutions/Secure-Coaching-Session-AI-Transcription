@@ -170,7 +170,7 @@ class IcfDialog(QDialog):
         super().__init__(parent)
         self.meta, self.segments, self.settings, self.has_audio = meta, segments, settings, has_audio
         self.on_consent_saved = on_consent_saved
-        self.consent_btn = self.check_btn = self.checked_note = None
+        self.consent_btn = self.checked_note = None
         self._just_checked = False
         self.spec = None
         self.setWindowTitle("Files for ICF or a mentor coach")
@@ -242,7 +242,7 @@ class IcfDialog(QDialog):
         self.results = export.icf_checks(self.meta, self.segments, include_english=self.english.isChecked(),
                                          audio_available=self.has_audio, audio_mb=mb)
         order = {"fail": 0, "warn": 1, "ok": 2, "info": 3}
-        self.consent_btn = self.check_btn = self.checked_note = None
+        self.consent_btn = self.checked_note = None
         for r in sorted(self.results, key=lambda r: order[r["level"]]):
             self.checks_box.addWidget(CheckRow(r["level"], r["text"]))
             if r.get("fix") == "consent" and self.on_consent_saved:
@@ -251,33 +251,28 @@ class IcfDialog(QDialog):
         self.names.setText("Will save: " + ", ".join(self.files().values()))
 
     def _consent_button(self) -> QWidget:
-        """Under a missing written permission: open the consent record here, or check again. Saving the consent
-        record from here checks again too. After a check that still finds no permission, a note says so."""
+        """Under a missing written permission: open the consent record here. Saving it checks everything again; if
+        the permission still isn't recorded, a note says so."""
         w = QWidget()
         row = QHBoxLayout(w)
-        row.setContentsMargins(19, 0, 0, 4)          # the buttons' text lines up with the check's text
+        row.setContentsMargins(19, 0, 0, 4)          # the button's text lines up with the check's text
         row.setSpacing(4)
         self.consent_btn = button("Update the consent record...", obj="Flat")
-        self.check_btn = button("Check again", obj="Flat")
-        for b, slot in ((self.consent_btn, self._edit_consent), (self.check_btn, self._check_again)):
-            b.setStyleSheet(f"color: {theme.ACCENT};")
-            b.clicked.connect(slot)
-            row.addWidget(b)
+        self.consent_btn.setStyleSheet(f"color: {theme.ACCENT};")
+        self.consent_btn.clicked.connect(self._edit_consent)
+        row.addWidget(self.consent_btn)
         if self._just_checked:
             self.checked_note = label("Checked again: still not recorded.", "Small", wrap=False)
             row.addWidget(self.checked_note)
         row.addStretch(1)
         return w
 
-    def _check_again(self):
-        self._just_checked = True
-        self._refresh()
-        self._just_checked = False
-
     def _edit_consent(self):
         if ConsentDialog(self.meta, self, for_icf=True).exec():
             self.on_consent_saved(self.meta)
-            self._check_again()
+            self._just_checked = True
+            self._refresh()
+            self._just_checked = False
 
     def _save(self):
         fails = [r for r in self.results if r["level"] == "fail"]
