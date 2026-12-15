@@ -20,7 +20,7 @@ app = QApplication([])
 from pct import audio as A, paths, store as S, transcript as T  # noqa: E402
 from pct.engine import Models  # noqa: E402
 from pct.ui import main_window as MW, theme  # noqa: E402
-from pct.ui.new_session import NewSessionDialog  # noqa: E402
+from pct.ui.new_session import NewSessionDialog, coach_first  # noqa: E402
 from pct.ui.new_session_page import NewSessionPage, recordings_in  # noqa: E402
 from pct.vault import Vault  # noqa: E402
 
@@ -88,20 +88,24 @@ d = NewSessionDialog(s, models, None, files=[mix])
 assert d.mode_single.isChecked() and d.f_single.path == mix and d.f_single.info["duration"] > 90
 d = NewSessionDialog(s, models, None, files=[coach, client])
 assert d.mode_tracks.isChecked() and d.f_coach.path == coach and d.f_client.path == client
+d = NewSessionDialog(s, models, None, files=[client, coach])    # as Windows may hand them over: by name
+assert d.f_coach.path == coach and d.f_client.path == client, "the names say which is which"
+assert coach_first(["a.m4a", "b.m4a"]) == ["a.m4a", "b.m4a"], "names that don't say keep their order"
 d = NewSessionDialog(s, models, None, tracks=True)
 assert d.mode_tracks.isChecked() and d.f_coach.path is None
-print("6 the add-a-recording window opens with the dropped files, or ready for separate files")
+print("6 the add-a-recording window opens with the files in the right boxes, or ready for separate files")
 
 # 7. More than two files dropped: a plain message instead.
 told = []
 MW.tell = lambda parent, title, text, *a, **k: told.append(text)
 win.models.asr_keys = lambda: ["whisper-turbo"]          # as if a speech model were installed
 win.new_session(files=[mix, coach, client])
-assert told and told[-1].startswith("Drop one recording"), told
+assert told and told[-1].startswith("Add one recording"), told
 print("7 more than two files: a plain message")
 
-# 7b. The page's buttons: Choose a recording... chooses the file first, then goes on as if it had been dropped; the
-# link under it opens the window ready for separate files; a dropped recording goes straight to the window.
+# 7b. The page's buttons: Choose a recording... chooses the file, or the coach's and the client's, first, then goes on
+# as if they had been dropped; the link under it opens the window ready for separate files; dropped recordings go
+# straight to the window.
 opened = []
 
 
@@ -114,17 +118,20 @@ class FakeDialog:
 
 
 MW.NewSessionDialog = FakeDialog
-MW.choose_recording_file = lambda parent: mix
+MW.choose_recording_files = lambda parent: [mix]
 win.new_page.choose.click(); app.processEvents()
 assert opened[-1] == ([mix], False), opened
-MW.choose_recording_file = lambda parent: ""            # the file chooser closed without a choice
+MW.choose_recording_files = lambda parent: [client, coach]    # both picked in the file chooser, with Ctrl
 win.new_page.choose.click(); app.processEvents()
-assert len(opened) == 1, opened
+assert opened[-1] == ([client, coach], False), opened
+MW.choose_recording_files = lambda parent: []          # the file chooser closed without a choice
+win.new_page.choose.click(); app.processEvents()
+assert len(opened) == 2, opened
 win.new_page.tracks.click(); app.processEvents()
 assert opened[-1] == (None, True), opened
 win.new_page.files_dropped.emit([coach, client]); app.processEvents()
 assert opened[-1] == ([coach, client], False), opened
-print("7b Choose a recording... asks for the file first; separate files and dropped files open the window")
+print("7b Choose a recording... takes one file or both; separate files and dropped files open the window")
 
 # 7c. Dragging over the page: a recording is accepted and lights up the drop zone, other files are not, and dropping
 # the recording opens the window with it.

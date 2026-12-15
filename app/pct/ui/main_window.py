@@ -22,7 +22,7 @@ from . import theme
 from .common import ask, button, label, scroll_area, tell
 from .dialogs import (AboutDialog, AnonymiseDialog, ConsentDialog, ExportDialog, IcfDialog, NameDialog, PrivacyDialog,
                       SettingsDialog, SpeakersDialog, open_model_manager)
-from .new_session import NewSessionDialog, choose_recording_file
+from .new_session import NewSessionDialog, choose_recording_files
 from .new_session_page import NewSessionPage
 from .session_view import SessionView
 from .updates import UpdateBar, UpdateCheck, update_text
@@ -473,13 +473,14 @@ class MainWindow(QMainWindow):
 
     # ---------------------------------------------------------------- new session
     def choose_recording(self):
-        """Choose a recording..., on the empty session page: the file first, then on as if it had been dropped."""
+        """Choose a recording..., on the empty session page: the file, or the coach's and the client's, first; then on
+        as if they had been dropped."""
         if not self.models.asr_keys():
             self.new_session()                      # says that a speech model is needed first
             return
-        fn = choose_recording_file(self)
-        if fn:
-            self.new_session(files=[fn])
+        files = choose_recording_files(self)
+        if files:
+            self.new_session(files=files)
 
     def new_session(self, files: list[str] | None = None, tracks: bool = False):
         """Add a recording: chosen in the dialog, or dropped on the empty session page (one file for the whole
@@ -489,7 +490,7 @@ class MainWindow(QMainWindow):
                  "Tools > Speech models.", "warn")
             return
         if files and len(files) > 2:
-            tell(self, "Add a recording", "Drop one recording of the whole session, or the coach's and the client's "
+            tell(self, "Add a recording", "Add one recording of the whole session, or the coach's and the client's "
                  "files together.", "warn")
             return
         d = NewSessionDialog(self.settings, self.models, self, files=files, tracks=tracks)

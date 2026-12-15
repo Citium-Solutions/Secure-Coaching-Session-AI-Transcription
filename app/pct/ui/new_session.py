@@ -33,13 +33,37 @@ QUALITY_TEXT = {
 }
 
 
-def choose_recording_file(parent) -> str:
-    """Windows' file chooser for a recording, starting in Zoom's folder if there is one. Empty if none was chosen."""
+def _chooser_start() -> tuple[str, str]:
+    """Where Windows' file chooser starts (Zoom's folder if there is one), and the kinds of file it lists."""
     zoom = Path.home() / "Documents" / "Zoom"
-    start = str(zoom) if zoom.exists() else str(Path.home())
     exts = " ".join("*" + e for e in audio.SUPPORTED_EXTENSIONS)
-    fn, _ = QFileDialog.getOpenFileName(parent, "Choose a recording", start, f"Recordings ({exts});;All files (*)")
+    return (str(zoom) if zoom.exists() else str(Path.home())), f"Recordings ({exts});;All files (*)"
+
+
+def choose_recording_file(parent) -> str:
+    """Windows' file chooser for one recording. Empty if none was chosen."""
+    start, kinds = _chooser_start()
+    fn, _ = QFileDialog.getOpenFileName(parent, "Choose a recording", start, kinds)
     return fn
+
+
+def choose_recording_files(parent) -> list[str]:
+    """Windows' file chooser for one recording of the whole session, or the coach's and the client's files together
+    (Ctrl+click picks the second). Empty if none was chosen."""
+    start, kinds = _chooser_start()
+    fns, _ = QFileDialog.getOpenFileNames(parent, "Choose a recording, or the coach's and the client's files", start,
+                                          kinds)
+    return fns
+
+
+def coach_first(files: list[str]) -> list[str]:
+    """Two files, the coach's first, when their names say which is which (such as "..._coach.m4a" and
+    "..._client.m4a"), whatever order they came in. Otherwise as they came: the window shows which went where."""
+    if len(files) == 2:
+        a, b = (Path(f).stem.casefold() for f in files)
+        if "client" in a and "coach" not in a and "coach" in b and "client" not in b:
+            return [files[1], files[0]]
+    return list(files)
 
 
 class FilePicker(QWidget):
@@ -122,7 +146,7 @@ class NewSessionDialog(QDialog):
         self._consent_page()
         self._recording_page()
         self._go(0)
-        files = list(files or [])
+        files = coach_first(list(files or []))
         if tracks or len(files) == 2:
             self.mode_tracks.setChecked(True)
         pickers = [self.f_single] if len(files) == 1 else [self.f_coach, self.f_client]
