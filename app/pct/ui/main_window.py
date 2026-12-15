@@ -871,7 +871,8 @@ class MainWindow(QMainWindow):
     def delete_session(self):
         meta = self._meta_for(self.current_id)
         if not meta or not ask(self, "Delete the session", f"Delete “{meta.get('label')}” completely: "
-                               "recording, transcript, translation and consent record? This cannot be undone.",
+                               "recording, transcript, translation and consent record? This cannot be undone.\n\n"
+                               "Your original recording file, if it is still on this computer, is not touched.",
                                "Delete everything", danger=True):
             return
         job = self.runner.pending_for(meta["id"])
