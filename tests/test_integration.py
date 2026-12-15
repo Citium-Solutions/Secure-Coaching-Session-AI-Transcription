@@ -11,7 +11,7 @@ from pct import engine as E, paths, store as S, transcript as T
 from pct.vault import Vault
 import pct.ui.main_window as MW, pct.ui.common as C
 MW.ask = lambda *a, **k: True; MW.tell = lambda *a, **k: print("TELL:", a[1:3])
-truth = {n: json.load(open(f"{_paths.DATA}/{n}_truth.json")) for n in ("en_dialogue", "el_dialogue")}
+truth = {n: json.load(open(f"{_paths.DATA}/{n}_truth.json", encoding="utf-8")) for n in ("en_dialogue", "el_dialogue")}
 EN = {"el": ["Good evening Maria. What would you like to discuss today?"]}
 def fake_words(self, sm, key, language, quality, speaker, progress, cancel, task="transcribe"):
     tr = truth["el_dialogue" if language == "el" else "en_dialogue"]
