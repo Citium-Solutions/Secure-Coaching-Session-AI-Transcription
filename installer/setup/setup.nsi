@@ -49,6 +49,9 @@ SetCompressor /SOLID lzma
 ; The app's earlier name. Setup moves an installation made under it, with Windows' records of it.
 !define OLD_APP_NAME "Private Coaching Transcriber"
 !define OLD_APP_ID "PrivateCoachingTranscriber"
+; Setup asks the app to close for an update with this Windows message (app/pct/setup_link.py answers it).
+!define QUIT_MESSAGE "${APP_ID}.QuitForSetup"
+!define SETUP_LINK_WINDOW "${APP_ID}.SetupLink"   ; a hidden window of each program that answers it
 !define OLD_UNINST_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\${OLD_APP_ID}"
 !define OLD_FIREWALL_RULE "Private Coaching Transcriber - block internet"
 !define BASE_KB 2266112        ; runtime 25 MB, libraries 520 MB, Standard model and helpers 1668 MB
@@ -100,6 +103,10 @@ Var OldFirewall         ; 1 if the earlier version's firewall rule is in place
 Var DataDir             ; the uninstaller: where the sessions are
 Var Installed           ; 1: this app is installed already, 2: it is, under its earlier name. Setup offers Update or Uninstall.
 Var InstalledVersion
+Var WaitState           ; the Closing page: 2 while the app is busy with a job, 0 while it is open and not answering
+Var WaitLabel
+Var WaitButton          ; what the Next button says on the Closing page: Install, Update or Reinstall
+Var WaitTicks
 Var Uninstaller
 Var RadioUpdate
 Var RadioUninstall
@@ -118,12 +125,15 @@ Var TotalLabel
 
 !define MUI_ICON "app.ico"
 !define MUI_UNICON "app.ico"
-!define MUI_WELCOMEFINISHPAGE_BITMAP "welcome.bmp"
-!define MUI_UNWELCOMEFINISHPAGE_BITMAP "welcome.bmp"
+; The pictures come in five sizes, one for each display scale. PickArt swaps in the right one at start-up.
+!define MUI_WELCOMEFINISHPAGE_BITMAP "welcome-100.bmp"
+!define MUI_UNWELCOMEFINISHPAGE_BITMAP "welcome-100.bmp"
 !define MUI_HEADERIMAGE
 !define MUI_HEADERIMAGE_RIGHT
-!define MUI_HEADERIMAGE_BITMAP "header.bmp"
-!define MUI_HEADERIMAGE_UNBITMAP "header.bmp"
+!define MUI_HEADERIMAGE_BITMAP "header-100.bmp"
+!define MUI_HEADERIMAGE_UNBITMAP "header-100.bmp"
+!define MUI_CUSTOMFUNCTION_GUIINIT PickArt
+!define MUI_CUSTOMFUNCTION_UNGUIINIT un.PickArt
 !define MUI_ABORTWARNING
 !define MUI_ABORTWARNING_TEXT "Stop Setup?$\r$\n$\r$\nAnything downloaded so far is kept, so running Setup again carries on from where it stopped."
 !define MUI_FINISHPAGE_NOAUTOCLOSE
@@ -152,6 +162,8 @@ Page custom ChoosePage ChooseLeave
 !define MUI_PAGE_CUSTOMFUNCTION_PRE SkipIfUpdating
 !define MUI_PAGE_CUSTOMFUNCTION_LEAVE DirLeave
 !insertmacro MUI_PAGE_DIRECTORY
+
+Page custom ClosePage CloseLeave
 
 !define MUI_PAGE_HEADER_TEXT "Installing"
 !define MUI_PAGE_HEADER_SUBTEXT "Setup is downloading and checking the app's parts. You can keep using the computer."
@@ -241,9 +253,93 @@ Function ${UN}IsAppClosed
     ${EndIf}
   ${Next}
 FunctionEnd
+
+; Asks the app, and the model manager, to close. The app answers (app/pct/setup_link.py): 1 means it is
+; locking its vault and closing, 2 that a transcription, translation or download is running, so it
+; stays open. $0 is 1 when both are closed, 2 when one is busy, and 0 when one is open but does not
+; answer: a version before 1.0.8-alpha.7, or a program that is stuck. Setup never ends the app itself:
+; it writes encrypted files, and ending it half-way could damage a session.
+Function ${UN}AskAppToClose
+  Call ${UN}IsAppClosed
+  ${If} $0 = 1
+    Return
+  ${EndIf}
+  System::Call 'user32::RegisterWindowMessage(t "${QUIT_MESSAGE}") i .R0'
+  StrCpy $R1 0          ; 1 once one of them says it is busy
+  StrCpy $R2 0          ; 1 once one of them says it is closing
+  StrCpy $R4 0
+  ${Do}                 ; every program with the hidden window: the app, the model manager
+    System::Call 'user32::FindWindowEx(p 0, p R4, p 0, t "${SETUP_LINK_WINDOW}") p .R4'
+    ${If} $R4 P= 0
+      ${ExitDo}
+    ${EndIf}
+    ; SMTO_ABORTIFHUNG, and at most 5 seconds for the answer.
+    System::Call 'user32::SendMessageTimeout(p R4, i R0, p 0, p 0, i 2, i 5000, *p .R5) i .R6'
+    ${If} $R6 <> 0
+      ${If} $R5 P= 2
+        StrCpy $R1 1
+      ${ElseIf} $R5 P= 1
+        StrCpy $R2 1
+      ${EndIf}
+    ${EndIf}
+  ${Loop}
+  ${If} $R1 = 1
+    StrCpy $0 2
+    Return
+  ${EndIf}
+  ${If} $R2 = 1
+    ; It locks its vault and closes. Give it up to 20 seconds.
+    ${ForEach} $R3 1 40 + 1
+      Sleep 500
+      Call ${UN}IsAppClosed
+      ${If} $0 = 1
+        Return
+      ${EndIf}
+    ${Next}
+  ${EndIf}
+  StrCpy $0 0
+FunctionEnd
 !macroend
 !insertmacro CHECK_CLOSED ""
 !insertmacro CHECK_CLOSED "un."
+
+; Setup's two pictures are drawn at five sizes (tools/make_setup_art.py), one for each common display
+; scale. This picks the one for this screen, so that NSIS never has to resize a picture: it does that
+; by dropping or doubling pixels, which made the small text and the logo ragged. It also shows the
+; line at the bottom of the window as plain text. NSIS draws it twice, a shade apart, for an engraved
+; look that reads as blurred on today's screens.
+!macro PICK_ART UN
+Function ${UN}PickArt
+  System::Call 'user32::GetDpiForWindow(p $HWNDPARENT) i .r0'
+  ${If} $0 < 96
+    StrCpy $0 96
+  ${EndIf}
+  IntOp $0 $0 * 100
+  IntOp $0 $0 / 96                                   ; the display scale, in percent
+  InitPluginsDir
+  ${If} $0 < 113
+    File "/oname=$PLUGINSDIR\modern-wizard.bmp" "welcome-100.bmp"
+    File "/oname=$PLUGINSDIR\modern-header.bmp" "header-100.bmp"
+  ${ElseIf} $0 < 138
+    File "/oname=$PLUGINSDIR\modern-wizard.bmp" "welcome-125.bmp"
+    File "/oname=$PLUGINSDIR\modern-header.bmp" "header-125.bmp"
+  ${ElseIf} $0 < 163
+    File "/oname=$PLUGINSDIR\modern-wizard.bmp" "welcome-150.bmp"
+    File "/oname=$PLUGINSDIR\modern-header.bmp" "header-150.bmp"
+  ${ElseIf} $0 < 188
+    File "/oname=$PLUGINSDIR\modern-wizard.bmp" "welcome-175.bmp"
+    File "/oname=$PLUGINSDIR\modern-header.bmp" "header-175.bmp"
+  ${Else}
+    File "/oname=$PLUGINSDIR\modern-wizard.bmp" "welcome-200.bmp"
+    File "/oname=$PLUGINSDIR\modern-header.bmp" "header-200.bmp"
+  ${EndIf}
+  SetBrandingImage /IMGID=1046 /RESIZETOFIT "$PLUGINSDIR\modern-header.bmp"
+  GetDlgItem $0 $HWNDPARENT 1256                   ; the offset copy that makes the engraved look; 1028 is the text
+  ShowWindow $0 ${SW_HIDE}
+FunctionEnd
+!macroend
+!insertmacro PICK_ART ""
+!insertmacro PICK_ART "un."
 
 ; Sets Setup's progress bar: the position (0 to 1000) is on the stack.
 Function SetBar
@@ -501,11 +597,6 @@ Function MaintenanceLeave
   ${EndIf}
   GetDlgItem $1 $HWNDPARENT 1
   SendMessage $1 ${WM_SETTEXT} 0 "STR:$(^NextBtn)"
-  Call IsAppClosed
-  ${If} $0 = 0
-    MessageBox MB_OK|MB_ICONEXCLAMATION "The app is open. Please close it, and the Model manager if it is open, then click Next again." /SD IDOK
-    Abort
-  ${EndIf}
 FunctionEnd
 
 ; An update keeps the folder, and its reader has seen the summary before: skip those pages.
@@ -530,9 +621,89 @@ Function DirLeave
       StrCpy $INSTDIR "$INSTDIR\${APP_ID}"
     ${EndIf}
   ${EndIf}
-  Call IsAppClosed
-  ${If} $0 = 0
-    MessageBox MB_OK|MB_ICONEXCLAMATION "${APP_NAME} is open. Please close it, and the Model manager if it is open, then click Next again." /SD IDOK
+FunctionEnd
+
+; --------------------------------------------------------------------------- the Closing page
+
+; Setup cannot replace the app's files while the app is open, so just before installing it asks the
+; app to close (AskAppToClose). An idle app locks its vault and closes by itself, and this page is
+; never seen. An app in the middle of a transcription stays open, and this page waits for it,
+; asking again every few seconds and moving on by itself once it has closed.
+Function ClosePage
+  Call AskAppToClose
+  ${If} $0 = 1
+    Abort                                   ; closed, or never open: nothing to show
+  ${EndIf}
+  StrCpy $WaitState $0
+  !insertmacro MUI_HEADER_TEXT "Closing the app" "The app must be closed while Setup replaces its files."
+  nsDialogs::Create 1018
+  Pop $Dlg
+  ${If} $Dlg == error
+    Abort
+  ${EndIf}
+  ${NSD_CreateLabel} 0 0 100% 80u ""
+  Pop $WaitLabel
+  ; This is the last page before installing, so the button says what happens next, as on the Choose page.
+  ${If} $Installed = 1
+  ${AndIf} $InstalledVersion == "${VERSION}"
+    StrCpy $WaitButton "Reinstall"
+  ${ElseIf} $Installed <> 0
+    StrCpy $WaitButton "Update"
+  ${Else}
+    StrCpy $WaitButton "Install"
+  ${EndIf}
+  GetDlgItem $1 $HWNDPARENT 1
+  SendMessage $1 ${WM_SETTEXT} 0 "STR:&$WaitButton"
+  StrCpy $WaitTicks 0
+  Call ShowWaitState
+  ${NSD_OnBack} WaitBack
+  ${NSD_CreateTimer} WaitTick 3000
+  nsDialogs::Show
+  ${NSD_KillTimer} WaitTick
+FunctionEnd
+
+Function ShowWaitState
+  GetDlgItem $1 $HWNDPARENT 1
+  ${If} $WaitState = 2
+    ${NSD_SetText} $WaitLabel "The app is in the middle of a transcription or translation. Closing it now would lose that work, so Setup is waiting. It carries on by itself as soon as the app has finished and closed.$\r$\n$\r$\nIf you would rather not wait, stop the job in the app and close the app. Setup then carries on."
+    EnableWindow $1 0
+  ${Else}
+    ${NSD_SetText} $WaitLabel "The app is open and is not answering Setup. Please close it, and the Model manager if it is open, then click $WaitButton.$\r$\n$\r$\nIf it will not close, it may be stuck: wait a little, or end it from Task Manager."
+    EnableWindow $1 1
+  ${EndIf}
+FunctionEnd
+
+Function WaitTick
+  IntOp $WaitTicks $WaitTicks + 1
+  IntOp $0 $WaitTicks % 5
+  ${If} $WaitState = 2
+  ${OrIf} $0 = 0
+    Call AskAppToClose                      ; an app that did not answer is asked again every 15 seconds, not every tick
+  ${Else}
+    Call IsAppClosed
+  ${EndIf}
+  ${If} $0 = 1
+    ${NSD_KillTimer} WaitTick
+    GetDlgItem $1 $HWNDPARENT 1
+    EnableWindow $1 1
+    SendMessage $HWNDPARENT ${WM_COMMAND} 1 0       ; presses Next: on to installing
+  ${ElseIf} $0 <> $WaitState
+    StrCpy $WaitState $0
+    Call ShowWaitState
+  ${EndIf}
+FunctionEnd
+
+Function WaitBack
+  ${NSD_KillTimer} WaitTick
+  GetDlgItem $1 $HWNDPARENT 1
+  EnableWindow $1 1
+FunctionEnd
+
+Function CloseLeave
+  Call AskAppToClose
+  ${If} $0 <> 1
+    StrCpy $WaitState $0
+    Call ShowWaitState
     Abort
   ${EndIf}
 FunctionEnd
@@ -1026,8 +1197,13 @@ Function un.onInit
   ${AndIf} ${FileExists} "$LOCALAPPDATA\${OLD_APP_ID}\Vault\vault.json"
     StrCpy $DataDir "$LOCALAPPDATA\${OLD_APP_ID}"
   ${EndIf}
-  Call un.IsAppClosed
-  ${If} $0 = 0
+  ; An idle app closes when asked. One in the middle of a job stays open, and so does a version that
+  ; does not know the request.
+  Call un.AskAppToClose
+  ${If} $0 = 2
+    MessageBox MB_OK|MB_ICONEXCLAMATION "${APP_NAME} is in the middle of a transcription or translation. Let it finish, or stop it and close the app, then try again." /SD IDOK
+    Abort
+  ${ElseIf} $0 = 0
     MessageBox MB_OK|MB_ICONEXCLAMATION "${APP_NAME} is open. Please close it, and the Model manager if it is open, then try again." /SD IDOK
     Abort
   ${EndIf}

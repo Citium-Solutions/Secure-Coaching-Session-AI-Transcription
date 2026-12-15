@@ -18,7 +18,7 @@ from PySide6.QtCore import QObject, Qt, Signal  # noqa: E402
 from PySide6.QtWidgets import (QApplication, QCheckBox, QDialog, QHBoxLayout, QProgressBar,  # noqa: E402
                                QWidget)
 
-from pct import APP_ID, APP_NAME, downloads as D, machine as M, paths  # noqa: E402
+from pct import APP_ID, APP_NAME, downloads as D, machine as M, paths, setup_link  # noqa: E402
 from pct.ui import screen_fit, theme  # noqa: E402
 from pct.ui.common import Banner, Card, ask, button, label, scrolling_body, tell  # noqa: E402
 
@@ -253,6 +253,7 @@ def main():
     theme.apply(app)
     screen_fit.install(app)
     w = ModelManager()
+    setup_link.install(app, lambda: not w.bar.isHidden())   # Setup may close this window, but never a download
     w.show()
     return app.exec()
 

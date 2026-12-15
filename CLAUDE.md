@@ -35,7 +35,7 @@ Panos owns the project. He is an executive coach and ICF mentor coach, not a dev
 | `installer/setup_backend.py` | Setup's downloading half: libraries, models, speed test, offline self-test. Drives Setup's progress bar. |
 | `installer/install.py` | Steps shared with Setup, and a command-line installer. |
 | `installer/requirements-win.txt` | The runtime's Python packages, pinned with hashes. |
-| `tools/` | `make_guide.py` (Guide.pdf), `package.py` (builds Setup into `dist/`), `run_dev.py`, `make_setup_art.py` and `flatten_logo.py` (Setup's pictures and the logo; these need cairo, so use Linux or WSL). |
+| `tools/` | `make_guide.py` (Guide.pdf), `package.py` (builds Setup into `dist/`), `run_dev.py`, `make_setup_art.py` and `flatten_logo.py` (Setup's pictures, at five display scales, and the logo; these need cairo: on Windows, MSYS2's `mingw-w64-x86_64-cairo` and `-librsvg` plus `cairocffi` and `cairosvg` from pip, or use Linux). |
 | `tests/` | `run_all.py`, `_paths.py` and test recordings in `data/`. |
 | `docs/releases/` | The release notes as published. |
 | `README.md`, `README.txt`, `Guide.pdf`, `CHANGELOG.md`, `SECURITY.md`, `BUILDING.txt` | The GitHub page, the read-me installed with the app, the user guide, what changed, the security policy, build notes. |
@@ -101,6 +101,7 @@ Use Windows Sandbox, never Panos's own account or another account on his compute
 
 - Install: Setup's pages, the computer check, downloads, the speed test, the Finish page. Unsigned builds show "Windows protected your PC": choose More info, then Run anyway.
 - Update over the previous release: Setup shows "Already installed" with Update. Sessions, settings and models are kept.
+- Update while the app is open: an idle app closes by itself when Setup reaches the Closing page (which is then not shown). During a transcription, Setup's Closing page waits and carries on when the job finishes.
 - Uninstall from Settings > Apps and from Setup: once keeping sessions, once deleting them.
 - The firewall rule: Windows asks for permission, and Tools > Privacy check shows the rule.
 - A session from start to finish: add a recording, transcribe, check and correct, translate, Files for ICF, other formats, an anonymised copy.
@@ -118,6 +119,7 @@ Use Windows Sandbox, never Panos's own account or another account on his compute
   - It installs per user, with no administrator rights, and registers in Settings > Apps.
   - It gets the Python embeddable runtime with `get-runtime.ps1`, which checks its Authenticode signature, then installs pip from `installer/wheels` and the pinned packages and models.
   - It finishes with a speed test and an offline self-test.
+  - Before it replaces the app's files, Setup asks the app to close with a registered Windows message (`pct/setup_link.py` answers 1 for closing, 2 for busy; `AskAppToClose` in `setup.nsi`). Setup never ends the app by force.
   - An optional firewall rule blocks the runtime's `pythonw.exe`. The model manager and the update check use `python.exe`, so the rule doesn't block them.
 - **Moving from the old name** (1.0.8): Setup renames the install folder and the firewall rule. The app moves the sessions folder the first time it starts (`pct/paths.py`, `_find_data_dir`).
 - **Update check**: `pct/ui/updates.py` starts `check_updates.py` with QProcess at start-up (if switched on) and from Help > Check for updates. It shows a notice and only ever opens this repository's releases page. It never downloads or installs anything.

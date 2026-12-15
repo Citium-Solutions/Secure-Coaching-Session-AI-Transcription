@@ -205,6 +205,8 @@ def main(argv=None) -> int:
     screen_fit.install(app)
     app.setWindowIcon(theme.app_icon())
     sys.excepthook = _excepthook
+    from . import setup_link
+    link = setup_link.install(app)          # Setup can ask the app to close for an update; only an idle app does
 
     if not _single_instance():
         tell(None, APP_NAME, f"{APP_NAME} is already open. Look for it on the taskbar.")
@@ -229,6 +231,7 @@ def main(argv=None) -> int:
                                 "now, so you do not need the key next time.").exec()
 
     win = MainWindow(vault, settings)
+    link.busy = win.runner.busy             # never while a transcription or translation is running
     win.start()
     win.show()
     if settings.get("check_updates", True):
