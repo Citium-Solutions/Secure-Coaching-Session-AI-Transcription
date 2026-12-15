@@ -82,6 +82,7 @@ WINDOWS = [
     ("speakers", lambda: dialogs.SpeakersDialog(dict(meta), segs)),
     ("name and label", lambda: dialogs.NameDialog(dict(meta))),
     ("consent", lambda: dialogs.ConsentDialog(dict(meta))),
+    ("consent, from Files for ICF", lambda: dialogs.ConsentDialog(dict(meta), for_icf=True)),
 ]
 
 

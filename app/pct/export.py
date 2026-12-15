@@ -217,8 +217,8 @@ def icf_checks(meta: dict, segments: list[dict], *, include_english: bool, audio
         add("ok", "You recorded that the client gave written permission for ICF assessment.")
     else:
         add("fail", "No written permission for ICF assessment is recorded for this session. ICF requires it before "
-                    "recording. If you have it, add it to the consent record (Session > Consent record).",
-            fix="consent")
+                    "recording. If you have it, tick \"Written permission from the client for ICF assessment is on "
+                    "file\" in the consent record (Session > Consent record).", fix="consent")
 
     minutes = _duration(meta, segments) / 60
     length = "under a minute" if minutes < 1 else f"{minutes:.0f} minute{'s' if round(minutes) != 1 else ''}"

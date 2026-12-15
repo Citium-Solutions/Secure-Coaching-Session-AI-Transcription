@@ -10,7 +10,7 @@ os.environ["QT_QPA_PLATFORM"] = "offscreen"; os.environ["PCT_DATA_DIR"] = tempfi
 from pct import offline  # noqa: E402
 
 offline.enable()
-from PySide6.QtWidgets import QApplication  # noqa: E402
+from PySide6.QtWidgets import QApplication, QLabel  # noqa: E402
 
 app = QApplication([])
 from pct import audio as A, export, paths, store as S, transcript as T  # noqa: E402
@@ -27,41 +27,73 @@ no_permission = {"recording": True, "transcription": True, "purposes": ["reflect
 s = paths.load_settings()
 
 
+opened_for_icf = []
+
+
 def tick_and_save(self):
-    """The consent record, as if the coach ticked the ICF use and the written permission, then chose Save."""
-    self.purp["icf"].setChecked(True); self.icf.setChecked(True); self._ok()
+    """The consent record, as if the coach ticked the written permission (only), then chose Save."""
+    opened_for_icf.append(self.for_icf)
+    self.icf.setChecked(True); self._ok()
     return True
 
 
-# 1. The check says where the consent record is, and is marked as put right there.
+def save_without_permission(self):
+    """The consent record, as if the coach filled in where the agreement is kept, but not the permission."""
+    self.where.setText("Signed form in the client's file"); self._ok()
+    return True
+
+
+# 1. The check names the tick box, and says where the consent record is.
 meta = S.new_meta(label="Session 25 Oct 2026", language="en", duration=100.5, status="ready",
                   tracks=[{"name": "mix"}], speakers={"S1": "Coach", "S2": "Client"}, session_date="2026-10-25",
                   consent=dict(no_permission))
 check = next(c for c in export.icf_checks(meta, segs, include_english=False, audio_available=True, audio_mb=0.8)
              if "written permission" in c["text"])
 assert check["level"] == "fail" and check["fix"] == "consent", check
+assert 'tick "Written permission from the client for ICF assessment is on file"' in check["text"], check["text"]
+assert DL.ConsentDialog.PERMISSION.startswith("Written permission from the client for ICF assessment is on file")
 assert "(Session > Consent record)" in check["text"], check["text"]
-print("1 the check says where the consent record is")
+print("1 the check names the tick box and says where the consent record is")
+
+# 1b. In the consent record the permission tick is in view even when the ICF use isn't ticked. Ticking it ticks the
+# ICF use; unticking the ICF use unticks it. Opened from Files for ICF, a note says what to tick.
+cd = DL.ConsentDialog(dict(meta, consent=dict(no_permission)))
+assert not cd.icf.isHidden() and not cd.purp["icf"].isChecked() and cd.icf_note is None
+cd.icf.setChecked(True)
+assert cd.purp["icf"].isChecked(), "the permission goes with the ICF use"
+cd.purp["icf"].setChecked(False)
+assert not cd.icf.isChecked()
+cd = DL.ConsentDialog(dict(meta, consent=dict(no_permission)), for_icf=True)
+assert cd.icf_note is not None and any("tick" in lab.text() for lab in cd.icf_note.findChildren(QLabel))
+print("1b the permission tick is always in view, goes with the ICF use, and the note from Files for ICF says what to tick")
 
 # 2. Without a way to save the consent record, the window doesn't offer to update it.
 d = DL.IcfDialog(meta, segs, s, True)
 assert d.consent_btn is None
 print("2 no button where the update couldn't be saved")
 
-# 3. With one: the button is there. Cancelling changes nothing; saving the permission passes the check here and now.
+# 3. With one: the buttons are there. Cancelling changes nothing. Check again, or saving the consent record without
+# the permission, checks again and says it's still not recorded. Saving the permission passes the check here and now.
 saved = []
 d = DL.IcfDialog(meta, segs, s, True, on_consent_saved=saved.append)
 assert d.consent_btn is not None and d.consent_btn.text() == "Update the consent record..."
+assert d.check_btn is not None and d.check_btn.text() == "Check again" and d.checked_note is None
 DL.ConsentDialog.exec = lambda self: False
 d.consent_btn.click(); app.processEvents()
 assert not saved and meta["consent"]["icf_release"] is False and d.consent_btn is not None
+d.check_btn.click(); app.processEvents()
+assert d.checked_note is not None and d.checked_note.text() == "Checked again: still not recorded."
+DL.ConsentDialog.exec = save_without_permission
+d.consent_btn.click(); app.processEvents()
+assert saved == [meta] and meta["consent"]["icf_release"] is False and d.checked_note is not None
 DL.ConsentDialog.exec = tick_and_save
 d.consent_btn.click(); app.processEvents()
-assert saved == [meta] and meta["consent"]["icf_release"] is True
-assert d.consent_btn is None, "the button goes once the permission is recorded"
+assert opened_for_icf == [True], "opened from Files for ICF, with its note"
+assert saved == [meta, meta] and meta["consent"]["icf_release"] is True and "icf" in meta["consent"]["purposes"]
+assert d.consent_btn is None and d.check_btn is None, "the buttons go once the permission is recorded"
 ok = [r for r in d.results if "written permission" in r["text"]]
 assert ok and ok[0]["level"] == "ok", ok
-print("3 cancelling changes nothing; saving the permission passes the check without leaving the window")
+print("3 cancelling changes nothing; Check again says it's still not recorded; saving the permission passes the check")
 
 # 4. From the app: the update is saved in the vault and noted in the session's history.
 m = S.new_meta(label="Session 26 Oct 2026", language="en", duration=100.5, status="ready", tracks=[{"name": "mix"}],
