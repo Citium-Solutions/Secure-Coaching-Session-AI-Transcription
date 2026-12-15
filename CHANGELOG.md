@@ -1,5 +1,13 @@
 # What changed
 
+## 1.0.8-alpha.3 (test version)
+- The app opens on a new, empty session instead of a home page. Drop a recording anywhere on it, or use the Choose a recording button. New session, at the top of the list of sessions, leads back to it from any session. Before, there was no way back to the first page once a session was open.
+- To add the coach's and the client's recordings separately, as Zoom can save them, drop both files together, pick both with the Choose a recording button (hold Ctrl to pick the second), or use the link under that button to add them one at a time.
+- The Lock button is now at the bottom of the window, next to "Vault unlocked".
+- In Files for ICF, when no written permission for ICF assessment is recorded, the window now says what to tick in the consent record and where to find it. A button opens the consent record there and then, and the check updates as soon as it's saved. In the consent record, the tick for the client's written permission is always shown.
+- Citium Solutions Limited is now shown as the publisher, in Settings > Apps, and as the copyright holder.
+- Setup's log now notes each short break in the internet connection that it rode out while downloading the speech models.
+
 ## 1.0.8-alpha.2 (test version)
 - Setup copes better with a short break in the internet connection while it downloads the speech models. It waits and carries on from where the download stopped, instead of stopping with an unexpected error. If the internet stays down, it says so in plain words.
 - Windows now fit on smaller screens, such as a laptop with its display set to 150%. Before, the bottom of some windows could be hidden behind the taskbar, including the Next button on the first screens. When a window is too short for everything in it, the contents scroll and the buttons stay in view.
