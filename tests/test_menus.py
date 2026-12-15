@@ -37,14 +37,16 @@ s = paths.load_settings(); s["explainer_seen"] = "x"
 win = MW.MainWindow(v, s); win.start(); win.show(); app.processEvents()
 
 menus = {a.text().replace("&", ""): a.menu() for a in win.menuBar().actions()}
-assert list(menus) == ["File", "Session", "Tools", "Help"], list(menus)
+assert list(menus) == ["Session", "Tools", "Help"], list(menus)          # no File menu: Session holds it all
 shortcuts = {a.text().replace("&", ""): a.shortcut().toString() for m in menus.values() for a in m.actions() if not a.shortcut().isEmpty()}
-assert shortcuts == {"Add a recording...": "Ctrl+N", "Lock": "Ctrl+L", "Settings...": "Ctrl+,", "Guide": "F1"}, shortcuts
+assert shortcuts == {"New session": "Ctrl+N", "Lock": "Ctrl+L", "Settings...": "Ctrl+,", "Guide": "F1"}, shortcuts
 print("shortcuts:", shortcuts)
 
-# Nothing open: every session command is off.
+# Nothing open: every session command is off, except New session, Lock and Exit, which always work.
+ALWAYS = ("New session", "Lock", "Exit")
 menus["Session"].aboutToShow.emit()
-assert not any(a.isEnabled() for a in menus["Session"].actions() if a.text()), "session commands on with no session"
+state = {a.text().replace("&", ""): a.isEnabled() for a in menus["Session"].actions() if a.text()}
+assert all(on == (t in ALWAYS) for t, on in state.items()), state
 
 def run(menu, title):
     menus[menu].aboutToShow.emit()
@@ -57,7 +59,7 @@ def run(menu, title):
 win.open_session(m1["id"]); app.processEvents()
 titles = [a.text().replace("&", "") for a in menus["Session"].actions() if a.text()]
 menus["Session"].aboutToShow.emit()
-titles = [a.text().replace("&", "") for a in menus["Session"].actions() if a.text()]
+titles = [a.text().replace("&", "") for a in menus["Session"].actions() if a.text() and a.text().replace("&", "") not in ALWAYS]
 assert "Translate to English" in titles, titles
 for t in titles:
     got = run("Session", t)
@@ -69,10 +71,15 @@ for t in titles:
 for menu, t in [("Tools", "Settings..."), ("Tools", "Speech models..."), ("Tools", "Privacy check..."),
                 ("Help", "How the app protects your sessions..."), ("Help", "ICF and the law..."),
                 ("Help", "About Secure Coaching Session AI Transcription"),
-                ("Help", "Guide"), ("File", "Add a recording...")]:
+                ("Help", "Guide")]:
     got = run(menu, t)
     print(f"{menu} > {t}: {got}")
     assert got[0] or got[1], f"{menu} > {t} did nothing"
+
+# Session > New session leads to the empty session page.
+run("Session", "New session")
+assert win.stack.currentWidget() is win.new_page and win.current_id is None
+print("Session > New session: the empty session page")
 
 # An English session has nothing to translate: the command is left out.
 win.open_session(m2["id"]); app.processEvents()

@@ -1,5 +1,9 @@
 # What changed
 
+## Next version (not yet published)
+- One Session menu instead of File and Session: New session (Ctrl+N) at the top, the open session's commands, then Lock (Ctrl+L) and Exit.
+- Deleting a session now says that your original recording file, if it is still on this computer, is not touched.
+
 ## 1.0.8-alpha.5 (test version)
 - The same as alpha 4, rebuilt. Windows Defender wrongly flagged alpha 4's Setup file as a threat (a machine-learning guess, with nothing behind it: the same code built again is not flagged), so alpha 4 was withdrawn before anyone installed it. Every Setup is now scanned with Windows Defender before it is published.
 

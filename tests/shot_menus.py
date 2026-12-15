@@ -52,7 +52,7 @@ def shot_menu(name, title):
     p.end()
     base.copy(0, 0, 760, 470).save(f"{OUT}/{name}.png")
 
-for i, t in enumerate(["File", "Session", "Tools", "Help"]):
+for i, t in enumerate(["Session", "Tools", "Help"]):
     shot_menu(f"2{i}_menu_{t.lower()}", t)
 d = SettingsDialog(s, v, win.models, win); d.show(); app.processEvents(); d.grab().save(f"{OUT}/30_settings.png")
 print("footer:", win.view.talk_text.text())

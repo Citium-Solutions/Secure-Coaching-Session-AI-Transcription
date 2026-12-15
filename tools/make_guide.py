@@ -235,9 +235,9 @@ bullets(["<b>1. Transcribe</b>: the app writes down what was said. You can name 
          "<b>4. Anonymised copy</b>: optional, and not something ICF asks for. See below.",
          "<b>5. Share files</b>: save the files for ICF or a mentor coach, and see the copies you have saved."],
         markup=True)
-P("Everything else is in the menus at the top of the window. <b>File</b>: add a recording (Ctrl+N), lock the app "
-  "(Ctrl+L) or exit. <b>Session</b>: the open session's commands, such as naming the speakers, transcribing again or "
-  "deleting it. <b>Tools</b>: Settings, the speech models and the privacy check. <b>Help</b>: this guide (F1), the "
+P("Everything else is in the menus at the top of the window. <b>Session</b>: New session (Ctrl+N), the open "
+  "session's commands, such as naming the speakers, transcribing again or deleting it, then Lock (Ctrl+L) and "
+  "Exit. <b>Tools</b>: Settings, the speech models and the privacy check. <b>Help</b>: this guide (F1), the "
   "explanations of how the app protects your sessions, Check for updates, and About. Lock is also at the bottom of "
   "the window.")
 

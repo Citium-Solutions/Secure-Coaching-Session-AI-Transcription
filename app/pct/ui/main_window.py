@@ -228,17 +228,9 @@ class MainWindow(QMainWindow):
         v.meta_changed.connect(self._meta_changed)
 
     def _build_menus(self):
-        """A classic menu bar: File, Session, Tools and Help."""
+        """A classic menu bar: Session, Tools and Help. Session holds everything from starting a session to
+        deleting one, then Lock and Exit (there is no separate File menu)."""
         mb = self.menuBar()
-        m = mb.addMenu("&File")
-        a = m.addAction("&Add a recording...", lambda: self.new_session())
-        a.setShortcut(QKeySequence("Ctrl+N"))
-        m.addSeparator()
-        a = m.addAction("&Lock", lambda: self.lock())
-        a.setShortcut(QKeySequence("Ctrl+L"))
-        m.addSeparator()
-        m.addAction("E&xit", self.close)
-
         self.session_menu = mb.addMenu("&Session")
         self.session_menu.aboutToShow.connect(self._fill_session_menu)
         self._fill_session_menu()
@@ -266,11 +258,15 @@ class MainWindow(QMainWindow):
         v = self.view
         is_open = self.current_id is not None and self.stack.currentWidget() is v
 
-        def add(text, fn, enabled=True):
+        def add(text, fn, enabled=True, always=False, shortcut=None):
             a = m.addAction(text)
             a.triggered.connect(lambda _checked=False, f=fn: f())
-            a.setEnabled(bool(is_open and enabled))
+            a.setEnabled(bool(always or (is_open and enabled)))
+            if shortcut:
+                a.setShortcut(QKeySequence(shortcut))
 
+        add("&New session", self.show_new_session, always=True, shortcut="Ctrl+N")
+        m.addSeparator()
         add("&Name and label...", self.rename_session)
         add("Name the &speakers...", v.speakers_requested.emit, v.act_speakers.isEnabled())
         add("&Consent record...", v.consent_requested.emit, v.act_consent.isEnabled())
@@ -285,6 +281,9 @@ class MainWindow(QMainWindow):
         add("Delete the &recording, keep the transcript...", v.delete_audio_requested.emit,
             v.act_del_audio.isEnabled())
         add("&Delete this session...", v.delete_session_requested.emit, v.act_del.isEnabled())
+        m.addSeparator()
+        add("&Lock", self.lock, always=True, shortcut="Ctrl+L")
+        add("E&xit", self.close, always=True)
 
     # ---------------------------------------------------------------- updates
     def check_for_updates(self, automatic: bool = False):
