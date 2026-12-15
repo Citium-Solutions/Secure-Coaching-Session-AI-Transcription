@@ -103,7 +103,7 @@ Var OldFirewall         ; 1 if the earlier version's firewall rule is in place
 Var DataDir             ; the uninstaller: where the sessions are
 Var Installed           ; 1: this app is installed already, 2: it is, under its earlier name. Setup offers Update or Uninstall.
 Var InstalledVersion
-Var WaitState           ; the Closing page: 2 while the app is busy with a job, 0 while it is open and not answering
+Var WaitState           ; the Closing page: 2 while the app is busy with a job, 3 while a window is open in it, 0 while it is not answering
 Var WaitLabel
 Var WaitButton          ; what the Next button says on the Closing page: Install, Update or Reinstall
 Var WaitTicks
@@ -255,9 +255,9 @@ Function ${UN}IsAppClosed
 FunctionEnd
 
 ; Asks the app, and the model manager, to close. The app answers (app/pct/setup_link.py): 1 means it is
-; locking its vault and closing, 2 that a transcription, translation or download is running, so it
-; stays open. $0 is 1 when both are closed, 2 when one is busy, and 0 when one is open but does not
-; answer: a version before 1.0.8-alpha.7, or a program that is stuck. Setup never ends the app itself:
+; locking its vault and closing, 2 that a transcription, translation, export or download is running, and
+; 3 that a window is open in it, perhaps half filled in. After 2 and 3 it stays open. $0 is 1 when both
+; are closed, 2 or 3 when one of them says so, and 0 when one is open but does not answer: a version before 1.0.8-alpha.7, or a program that is stuck. Setup never ends the app itself:
 ; it writes encrypted files, and ending it half-way could damage a session.
 Function ${UN}AskAppToClose
   Call ${UN}IsAppClosed
@@ -265,7 +265,7 @@ Function ${UN}AskAppToClose
     Return
   ${EndIf}
   System::Call 'user32::RegisterWindowMessage(t "${QUIT_MESSAGE}") i .R0'
-  StrCpy $R1 0          ; 1 once one of them says it is busy
+  StrCpy $R1 0          ; 2 once one of them says it is busy, else 3 once one has a window open
   StrCpy $R2 0          ; 1 once one of them says it is closing
   StrCpy $R4 0
   ${Do}                 ; every program with the hidden window: the app, the model manager
@@ -277,14 +277,17 @@ Function ${UN}AskAppToClose
     System::Call 'user32::SendMessageTimeout(p R4, i R0, p 0, p 0, i 2, i 5000, *p .R5) i .R6'
     ${If} $R6 <> 0
       ${If} $R5 P= 2
-        StrCpy $R1 1
+        StrCpy $R1 2
+      ${ElseIf} $R5 P= 3
+      ${AndIf} $R1 = 0
+        StrCpy $R1 3
       ${ElseIf} $R5 P= 1
         StrCpy $R2 1
       ${EndIf}
     ${EndIf}
   ${Loop}
-  ${If} $R1 = 1
-    StrCpy $0 2
+  ${If} $R1 <> 0
+    StrCpy $0 $R1
     Return
   ${EndIf}
   ${If} $R2 = 1
@@ -669,7 +672,10 @@ FunctionEnd
 Function ShowWaitState
   GetDlgItem $1 $HWNDPARENT 1
   ${If} $WaitState = 2
-    ${NSD_SetText} $WaitLabel "The app is in the middle of a transcription or translation. Closing it now would lose that work, so Setup is waiting. It carries on by itself as soon as the app has finished and closed.$\r$\n$\r$\nIf you would rather not wait, stop the job in the app and close the app. Setup then carries on."
+    ${NSD_SetText} $WaitLabel "The app is in the middle of a transcription, translation, or another job. Closing it now would lose that work, so Setup is waiting. It closes the app and carries on by itself as soon as the job has finished.$\r$\n$\r$\nIf you would rather not wait, stop the job in the app and close the app. Setup then carries on."
+    EnableWindow $1 0
+  ${ElseIf} $WaitState = 3
+    ${NSD_SetText} $WaitLabel "A window is open in the app, and something in it may not be saved yet. Go to the app, then finish or close that window. Setup then closes the app and carries on by itself."
     EnableWindow $1 0
   ${Else}
     ${NSD_SetText} $WaitLabel "The app is open and is not answering Setup. Please close it, and the Model manager if it is open, then click $WaitButton.$\r$\n$\r$\nIf it will not close, it may be stuck: wait a little, or end it from Task Manager."
@@ -680,7 +686,7 @@ FunctionEnd
 Function WaitTick
   IntOp $WaitTicks $WaitTicks + 1
   IntOp $0 $WaitTicks % 5
-  ${If} $WaitState = 2
+  ${If} $WaitState <> 0
   ${OrIf} $0 = 0
     Call AskAppToClose                      ; an app that did not answer is asked again every 15 seconds, not every tick
   ${Else}
@@ -1206,6 +1212,9 @@ Function un.onInit
   Call un.AskAppToClose
   ${If} $0 = 2
     MessageBox MB_OK|MB_ICONEXCLAMATION "${APP_NAME} is in the middle of a transcription or translation. Let it finish, or stop it and close the app, then try again." /SD IDOK
+    Abort
+  ${ElseIf} $0 = 3
+    MessageBox MB_OK|MB_ICONEXCLAMATION "A window is open in ${APP_NAME}, and something in it may not be saved yet. Finish or close that window, then try again." /SD IDOK
     Abort
   ${ElseIf} $0 = 0
     MessageBox MB_OK|MB_ICONEXCLAMATION "${APP_NAME} is open. Please close it, and the Model manager if it is open, then try again." /SD IDOK

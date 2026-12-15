@@ -325,6 +325,8 @@ class SetupDialog(QDialog):
 
 
 class UnlockDialog(QDialog):
+    closes_for_setup = True         # nothing to lose here: Setup may close the app (see setup_link.py)
+
     def __init__(self, vault: Vault, parent=None, locked_message: str = ""):
         super().__init__(parent)
         self.vault = vault

@@ -170,7 +170,8 @@ step("Updating",
      "there is one; Help > Check for updates checks whenever you ask. The check sends nothing about you or your "
      "sessions, and you can turn off the check at start-up in Tools > Settings > Privacy and storage. To update, open "
      "the download page from the notice, download Setup, then run Setup and choose Update. Setup closes the app for "
-     "you, unless a transcription or translation is running: then it waits for it to finish. It installs "
+     "you. If a transcription or another job is running, or a window is open in the app, it waits until that is "
+     "finished. It installs "
      "over the old version and keeps your sessions, settings and speech models, and only downloads what has changed. "
      "Before version 1.0.8 the app was called Private Coaching Transcriber: Setup moves an installation under that "
      "name, with your sessions and models, to the new name.")

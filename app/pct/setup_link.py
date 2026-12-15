@@ -1,11 +1,12 @@
-"""Lets Setup close the app for an update: answers Setup's "please close" message, but only when nothing is running.
+"""Lets Setup close the app for an update: answers Setup's "please close" message, but only when nothing is lost by it.
 
 Setup cannot replace the app's files while the app is open. Rather than ask the coach to close it,
 Setup sends the app a Windows message (QUIT_MESSAGE, registered by name, so both sides agree on
 its number) and reads the answer:
 
-    CLOSING  nothing is running: the app closes its dialogs, locks the vault and quits
-    BUSY     a transcription, translation or download is running: the app stays open, Setup waits
+    CLOSING  nothing is running or half-done: the app saves, locks the vault and quits
+    BUSY     a transcription, translation, export or download is running: the app stays open, Setup waits
+    IN_USE   a window is open in front of the app, perhaps half filled in: the app stays open, Setup waits
 
 Setup never ends the app itself. The app writes encrypted files, and ending it half-way could
 damage a session. An app that does not answer (a version from before this module, or one that is
@@ -22,6 +23,7 @@ QUIT_MESSAGE = f"{APP_ID}.QuitForSetup"     # the same names are in installer/se
 BEACON = f"{APP_ID}.SetupLink"              # a hidden window with this title: how Setup finds a program it can ask
 CLOSING = 1
 BUSY = 2
+IN_USE = 3
 
 
 class Link:
@@ -47,6 +49,9 @@ class Link:
         """Setup asked. Says whether the app is closing, and starts closing once Setup has its answer."""
         if self.busy():
             return BUSY
+        w = QApplication.activeModalWidget()
+        if w is not None and not getattr(w, "closes_for_setup", False):
+            return IN_USE       # the consent record, the first-run screens with the recovery key, a question...
         QTimer.singleShot(0, close_everything)
         return CLOSING
 
@@ -69,6 +74,8 @@ class _Filter(QAbstractNativeEventFilter):
 def close_everything() -> None:
     """Closes the program the way the coach would: dialogs first, then the window, which locks the vault."""
     app = QApplication.instance()
+    if app.focusWidget() is not None:
+        app.focusWidget().clearFocus()      # a line of the transcript being edited: this keeps what was typed
     for w in app.topLevelWidgets():
         if isinstance(w, QDialog) and w.isVisible():
             w.reject()
