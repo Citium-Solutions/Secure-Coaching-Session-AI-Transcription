@@ -1,10 +1,15 @@
 """Draws Setup's bitmaps: the tall Welcome/Finish picture and the small header picture.
 
-NSIS shows them at 164x314 and 150x57 on a 100% display, and Windows scales Setup's pages with
-the display. NSIS resizes a picture by dropping or doubling pixels, with no smoothing, which
-makes small text and the logo ragged. So each picture is drawn five times, at the exact size
-it is shown on a 100%, 125%, 150%, 175% and 200% display, and Setup picks the one that matches
-the screen (PickArt in setup.nsi). Nothing is ever resized.
+NSIS resizes a picture that doesn't fit its space by dropping or doubling pixels, with no
+smoothing, which makes small text and the logo ragged. So each picture is drawn five times, at
+the exact size of its space on a 100%, 125%, 150%, 175% and 200% display, and Setup picks the one
+that matches the screen (PickArt in setup.nsi).
+
+The sizes in SIZES are not the 164x314 and 150x57 of the NSIS manual. Those are for its standard
+font. NSIS measures its pages in units of the font, and Setup uses Segoe UI 9 (SetFont in
+setup.nsi), so the spaces are larger and their shape changes a little with the display scale.
+The Welcome picture's space is 109 x 193 units and the header's 100 x 35; a unit is the font's
+average letter width / 4 by its height / 8. Work the sizes out again if SetFont changes.
 
 Needs cairo. On Linux, install python3-cairocffi and python3-cairosvg. On Windows, MSYS2 supplies
 the library (pacman -S mingw-w64-x86_64-cairo mingw-w64-x86_64-librsvg) and pip the Python parts
@@ -28,7 +33,14 @@ OUT = Path(sys.argv[2]) if len(sys.argv) > 2 else REPO / "installer" / "setup"  
 LOGO = Path(sys.argv[3]) if len(sys.argv) > 3 else OUT / "citium-logo-white.svg"   # the Citium logo in white
 OUT.mkdir(parents=True, exist_ok=True)
 
-SCALES = (100, 125, 150, 175, 200)
+# Display scale in percent: the Welcome picture's size and the header picture's size, in pixels.
+SIZES = {
+    100: ((191, 362), (175, 66)),
+    125: ((218, 483), (200, 88)),
+    150: ((273, 603), (250, 109)),
+    175: ((327, 724), (300, 131)),
+    200: ((354, 772), (325, 140)),
+}
 ACCENT = (0x22 / 255, 0x64 / 255, 0x5F / 255)
 DEEP = (0x14 / 255, 0x41 / 255, 0x3D / 255)
 # Liberation Sans is the free twin of Arial: the same shapes and widths.
@@ -56,9 +68,11 @@ def to_bmp(surface: cairo.ImageSurface, path: Path) -> None:
     Image.open(buf).convert("RGB").save(path, "BMP")
 
 
-def welcome(k: float, path: Path) -> None:
-    """k is the display scale: 1 for 100%, 1.5 for 150%. Positions are in 100% pixels, times k."""
-    w, h = round(164 * k), round(314 * k)
+def welcome(w: int, h: int, path: Path) -> None:
+    """The design is 164 x 314. k scales everything drawn, evenly, so that nothing is stretched, and v
+    spreads the parts down the height, which is taller than the design."""
+    k = min(w / 164, h / 314)
+    v = h / 314
     s = cairo.ImageSurface(cairo.FORMAT_ARGB32, w, h)
     c = cairo.Context(s)
     g = cairo.LinearGradient(0, 0, 0, h)
@@ -68,7 +82,7 @@ def welcome(k: float, path: Path) -> None:
     c.paint()
 
     # A quiet sound wave across the lower part: what the app listens to.
-    base = 209 * k
+    base = 209 * v
     n = 23
     gap = (w - 24 * k) / n
     for i in range(n):
@@ -82,7 +96,7 @@ def welcome(k: float, path: Path) -> None:
         c.stroke()
 
     # The app's icon on a soft white disc.
-    cx, cy, r = w / 2, 75 * k, 41 * k
+    cx, cy, r = w / 2, 75 * v, 41 * k
     c.set_source_rgba(1, 1, 1, 0.12)
     c.arc(cx, cy, r, 0, 2 * math.pi)
     c.fill()
@@ -94,7 +108,7 @@ def welcome(k: float, path: Path) -> None:
     c.select_font_face(FONT, cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD)
     c.set_font_size(15 * k)
     c.set_source_rgb(1, 1, 1)
-    y = 142 * k
+    y = 142 * v
     for line in ("Secure", "Coaching Session", "AI Transcription"):
         ext = c.text_extents(line)[4]
         c.move_to((w - ext) / 2, y)
@@ -107,16 +121,16 @@ def welcome(k: float, path: Path) -> None:
     c.set_source_rgba(1, 1, 1, 0.9)
     by = "Created by Panos Malakoudis"
     ext = c.text_extents(by)[4]
-    c.move_to((w - ext) / 2, 243 * k)
+    c.move_to((w - ext) / 2, 243 * v)
     c.show_text(by)
     logo = logo_surface(round(46 * k))
-    c.set_source_surface(logo, round((w - logo.get_width()) / 2), round(252 * k))
+    c.set_source_surface(logo, round((w - logo.get_width()) / 2), round(243 * v + 9 * k))
     c.paint()
     to_bmp(s, path)
 
 
-def header(k: float, path: Path) -> None:
-    w, h = round(150 * k), round(57 * k)
+def header(w: int, h: int, path: Path) -> None:
+    k = min(w / 150, h / 57)
     s = cairo.ImageSurface(cairo.FORMAT_ARGB32, w, h)
     c = cairo.Context(s)
     c.set_source_rgb(1, 1, 1)
@@ -128,7 +142,7 @@ def header(k: float, path: Path) -> None:
     to_bmp(s, path)
 
 
-for pct in SCALES:
-    welcome(pct / 100, OUT / f"welcome-{pct}.bmp")
-    header(pct / 100, OUT / f"header-{pct}.bmp")
-print("wrote", ", ".join(f"welcome-{p}.bmp and header-{p}.bmp" for p in SCALES), "in", OUT)
+for pct, (tall, small) in SIZES.items():
+    welcome(*tall, OUT / f"welcome-{pct}.bmp")
+    header(*small, OUT / f"header-{pct}.bmp")
+print("wrote", ", ".join(f"welcome-{p}.bmp and header-{p}.bmp" for p in SIZES), "in", OUT)

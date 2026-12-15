@@ -76,7 +76,7 @@ InstallDirRegKey HKCU "${UNINST_KEY}" "InstallLocation"
 BrandingText "${APP_NAME} ${VERSION}, by ${AUTHOR}"
 ShowInstDetails show
 ShowUninstDetails show
-SetFont "Segoe UI" 9
+SetFont "Segoe UI" 9          ; the pictures are drawn to fit this font: see tools/make_setup_art.py
 
 Var Dlg
 Var Bar                 ; Setup's own progress bar on the Installing page (see InstFilesShow)
@@ -304,10 +304,11 @@ FunctionEnd
 !insertmacro CHECK_CLOSED "un."
 
 ; Setup's two pictures are drawn at five sizes (tools/make_setup_art.py), one for each common display
-; scale. This picks the one for this screen, so that NSIS never has to resize a picture: it does that
-; by dropping or doubling pixels, which made the small text and the logo ragged. It also shows the
-; line at the bottom of the window as plain text. NSIS draws it twice, a shade apart, for an engraved
-; look that reads as blurred on today's screens.
+; scale. This picks the one for this screen, so that NSIS does not have to resize it: it does that by
+; dropping or doubling pixels, which made the small text and the logo ragged. (Between two scales, or
+; above 200%, the nearest one is resized.) It also makes the line at the bottom of the window plain
+; text. NSIS draws it twice, and one copy is a disabled label, which Windows gives a white edge: an
+; engraved look that reads as blurred on today's screens.
 !macro PICK_ART UN
 Function ${UN}PickArt
   System::Call 'user32::GetDpiForWindow(p $HWNDPARENT) i .r0'
@@ -334,8 +335,11 @@ Function ${UN}PickArt
     File "/oname=$PLUGINSDIR\modern-header.bmp" "header-200.bmp"
   ${EndIf}
   SetBrandingImage /IMGID=1046 /RESIZETOFIT "$PLUGINSDIR\modern-header.bmp"
-  GetDlgItem $0 $HWNDPARENT 1256                   ; the offset copy that makes the engraved look; 1028 is the text
-  ShowWindow $0 ${SW_HIDE}
+  ; Emptied, not hidden: the Welcome page hides both copies and shows both again when it is left.
+  GetDlgItem $0 $HWNDPARENT 1028                   ; the disabled copy
+  SendMessage $0 ${WM_SETTEXT} 0 "STR:"
+  GetDlgItem $0 $HWNDPARENT 1256                   ; the other one
+  SetCtlColors $0 /BRANDING 0x6B6B6B
 FunctionEnd
 !macroend
 !insertmacro PICK_ART ""
