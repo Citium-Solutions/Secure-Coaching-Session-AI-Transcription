@@ -218,8 +218,9 @@ P("<b>Choose the language spoken.</b> The languages you have used before are at 
   "Use initials or a code rather than the client's name. The app shows how long the transcript will take on your "
   "computer before you start.")
 P("If you record on Zoom, its recording settings have an option to save a separate audio file for each participant. "
-  "Add the coach's and the client's files separately (drop both together, or choose the link under Choose a "
-  "recording) and the speaker labels will be right every time.")
+  "Add the coach's and the client's files separately and the speaker labels will be right every time: drop both "
+  "onto the app together, pick both in Choose a recording (hold Ctrl to pick the second), or use the link under "
+  "Choose a recording to add them one at a time.")
 P("When the transcript is ready, the original file is still where you saved it. The app keeps its own encrypted "
   "copy and offers to delete the original. Zoom saves recordings in your Documents folder, which is often synced to "
   "OneDrive, so this is worth doing. OneDrive can keep earlier versions and deleted files for a while, so also "
@@ -294,8 +295,8 @@ P("Step 5, <b>Files for ICF or a mentor coach</b>, checks the session against IC
   "transcript as a Word document, with Coach and Client on separate lines and a timestamp at every change of speaker; "
   "and the English transcript if you include it. It tells you plainly what is not ready yet, such as a recording "
   "outside 20 to 60 minutes, a transcript you have not checked, or no written permission on record. If you have the "
-  "client's written permission but haven't recorded it, choose Update the consent record under that line. A mentor "
-  "coach needs the same files.")
+  "client's written permission but haven't recorded it, choose Update the consent record under that line, tick "
+  "Written permission from the client for ICF assessment is on file, and save. A mentor coach needs the same files.")
 P("<b>Other formats</b> saves other kinds of copy: the transcript as plain text, the English translation, both side "
   "by side, or the recording as an MP3. File names use only letters and numbers, as ICF asks.")
 P("<b>Files you save are not encrypted.</b> Inside the app everything is encrypted. Files you save in step 5 (or an "
