@@ -207,9 +207,8 @@ class MainWindow(QMainWindow):
         self.setStatusBar(sb)
         self._status()
 
-        self.new_page.add_requested.connect(self.choose_recording)
-        self.new_page.tracks_requested.connect(lambda: self.new_session(tracks=True))
-        self.new_page.files_dropped.connect(lambda files: self.new_session(files=files))
+        self.new_page.choose_requested.connect(self.choose_recording)
+        self.new_page.next_requested.connect(lambda files: self.new_session(files=files))
         self.search.textChanged.connect(self._fill_list)
         self.list.currentItemChanged.connect(self._select)
         self.list.itemClicked.connect(self._clicked)
@@ -473,14 +472,13 @@ class MainWindow(QMainWindow):
 
     # ---------------------------------------------------------------- new session
     def choose_recording(self):
-        """Choose a recording..., on the empty session page: the file, or the coach's and the client's, first; then on
-        as if they had been dropped."""
+        """Choose a file... on the empty session page: the file, or both, join the zone, as if dropped."""
         if not self.models.asr_keys():
             self.new_session()                      # says that a speech model is needed first
             return
         files = choose_recording_files(self)
         if files:
-            self.new_session(files=files)
+            self.new_page.add_files(files)
 
     def new_session(self, files: list[str] | None = None, tracks: bool = False):
         """Add a recording: chosen in the dialog, or dropped on the empty session page (one file for the whole
@@ -506,6 +504,7 @@ class MainWindow(QMainWindow):
                           tracks=[{"name": n} for n, _ in r["files"]],
                           source_files=[p for _, p in r["files"]])
         self.store.create(meta)
+        self.new_page.clear_files()                 # they're the session's now
         S.Store.log(meta, "Consent recorded: " + ", ".join(r["consent"]["purposes"]))
         self.store.save_meta(meta)
         self.sessions.insert(0, meta)
@@ -924,6 +923,7 @@ class MainWindow(QMainWindow):
         reopen = self.current_id
         self.current_id = None
         self.view.unload()
+        self.new_page.clear_files()
         self.sessions = []
         self.list.clear()
         self.vault.lock()

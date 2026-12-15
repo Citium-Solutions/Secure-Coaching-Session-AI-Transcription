@@ -21,6 +21,7 @@ from pct import audio as A, paths, store as S, transcript as T  # noqa: E402
 from pct.engine import Models  # noqa: E402
 from pct.ui import main_window as MW, theme  # noqa: E402
 from pct.ui.new_session import NewSessionDialog, coach_first  # noqa: E402
+from pct.ui import new_session_page as NSP  # noqa: E402
 from pct.ui.new_session_page import NewSessionPage, recordings_in  # noqa: E402
 from pct.vault import Vault  # noqa: E402
 
@@ -95,17 +96,14 @@ d = NewSessionDialog(s, models, None, tracks=True)
 assert d.mode_tracks.isChecked() and d.f_coach.path is None
 print("6 the add-a-recording window opens with the files in the right boxes, or ready for separate files")
 
-# 7. More than two files dropped: a plain message instead.
+# 7. The zone collects the file, or the two files, and nothing happens until Next. Choose a file... puts what the
+# file chooser gives into the zone (no Ctrl needed: a second file is one more choice or drop); a third file is turned
+# down with a plain message; a file that isn't a recording too; X removes one; Next opens the add-a-recording window
+# with the files; after a session is made or the app locks, the zone is empty again.
 told = []
 MW.tell = lambda parent, title, text, *a, **k: told.append(text)
+NSP.tell = MW.tell
 win.models.asr_keys = lambda: ["whisper-turbo"]          # as if a speech model were installed
-win.new_session(files=[mix, coach, client])
-assert told and told[-1].startswith("Add one recording"), told
-print("7 more than two files: a plain message")
-
-# 7b. The page's buttons: Choose a recording... chooses the file, or the coach's and the client's, first, then goes on
-# as if they had been dropped; the link under it opens the window ready for separate files; dropped recordings go
-# straight to the window.
 opened = []
 
 
@@ -118,30 +116,37 @@ class FakeDialog:
 
 
 MW.NewSessionDialog = FakeDialog
-MW.choose_recording_files = lambda parent: [mix]
-win.new_page.choose.click(); app.processEvents()
-assert opened[-1] == ([mix], False), opened
-MW.choose_recording_files = lambda parent: [client, coach]    # both picked in the file chooser, with Ctrl
-win.new_page.choose.click(); app.processEvents()
-assert opened[-1] == ([client, coach], False), opened
-MW.choose_recording_files = lambda parent: []          # the file chooser closed without a choice
-win.new_page.choose.click(); app.processEvents()
-assert len(opened) == 2, opened
-win.new_page.tracks.click(); app.processEvents()
-assert opened[-1] == (None, True), opened
-win.new_page.files_dropped.emit([coach, client]); app.processEvents()
+page = win.new_page
+assert not page.files and page.empty.isVisibleTo(page) and not page.next.isVisibleTo(page)
+MW.choose_recording_files = lambda parent: []           # the file chooser closed without a choice
+page.choose.click(); app.processEvents()
+assert not page.files
+MW.choose_recording_files = lambda parent: [coach]
+page.choose.click(); app.processEvents()
+assert [f["path"] for f in page.files] == [coach] and page.next.isVisibleTo(page) and page.more.isVisibleTo(page)
+assert "other person" in page.guide.text() and not page.empty.isVisibleTo(page)
+assert not opened, "nothing opens until Next"
+page.add_files([str(_paths.DATA / "en_dialogue_truth.json")])
+assert told and ("not supported" in told[-1] or "could not be opened" in told[-1]) and len(page.files) == 1
+page.add_files([client]); app.processEvents()
+assert [f["path"] for f in page.files] == [coach, client] and not page.more.isVisibleTo(page)
+page.add_files([mix])
+assert told[-1].startswith("A session is one recording") and len(page.files) == 2
+page.remove_file(client)
+assert [f["path"] for f in page.files] == [coach]
+page.add_files([client]); page.next.click(); app.processEvents()
 assert opened[-1] == ([coach, client], False), opened
-print("7b Choose a recording... takes one file or both; separate files and dropped files open the window")
+page.clear_files()
+print("7 the zone collects one or two files, turns down a third or a non-recording, and Next opens the window")
 
-# 7c. Dragging over the page: a recording is accepted and lights up the drop zone, other files are not, and dropping
-# the recording opens the window with it.
+# 7b. Dragging over the page: a recording is accepted and lights up the drop zone, other files are not, and dropping
+# the recording puts it in the zone.
 
 
 def mime(*files):
     md = QMimeData(); md.setUrls([QUrl.fromLocalFile(f) for f in files]); return md
 
 
-page = win.new_page
 md = mime(str(_paths.DATA / "en_dialogue_truth.json"))
 enter = QDragEnterEvent(QPointF(50, 50), Qt.CopyAction, md, Qt.LeftButton, Qt.NoModifier)
 QApplication.sendEvent(page, enter)
@@ -153,8 +158,13 @@ assert enter.isAccepted() and page.zone.property("dragging") is True
 drop = QDropEvent(QPointF(50, 50), Qt.CopyAction, md, Qt.LeftButton, Qt.NoModifier)
 QApplication.sendEvent(page, drop); app.processEvents()
 assert drop.isAccepted() and page.zone.property("dragging") is False
-assert [Path(f) for f in opened[-1][0]] == [Path(coach)] and opened[-1][1] is False, opened
-print("7c a recording dragged over the page lights up the drop zone, other files don't, and dropping it opens the window")
+assert [Path(f["path"]) for f in page.files] == [Path(coach)]
+win.lock_timer.stop()
+MW.UnlockDialog = type("U", (), {"__init__": lambda self, *a, **k: None, "setWindowIcon": lambda self, *a: None,
+                                 "exec": lambda self: (v.unlock("new session passphrase"), True)[1]})
+win.lock(); app.processEvents()
+assert not page.files, "locking empties the zone"
+print("7b a dragged recording lights up the zone and a drop puts it there; locking empties the zone")
 
 # 8. The page says when no speech model is installed, and Lock is in the status bar.
 page = NewSessionPage(Models())

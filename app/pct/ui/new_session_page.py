@@ -8,8 +8,9 @@ from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QVBoxLayout, QWidget
 
 from .. import __version__, audio
+from ..transcript import format_ts
 from . import theme
-from .common import Banner, button, label
+from .common import Banner, button, label, tell
 from .steps import TODO, StepBar
 
 
@@ -26,11 +27,11 @@ class NewSessionPage(QWidget):
     """Laid out like a session's page, with nothing in it yet: the steps, a place to drop or choose the recording,
     and the transcript table, empty. A recording can be dropped anywhere on the page."""
 
-    add_requested = Signal()                # Choose a recording...
-    tracks_requested = Signal()             # the coach's and the client's files, separately
-    files_dropped = Signal(list)
+    choose_requested = Signal()             # Choose a file...: the main window opens the file chooser
+    next_requested = Signal(list)           # Next, with the file or the two files the zone holds
     explain_requested = Signal(str)
     news_closed = Signal()
+    MAX_FILES = 2                           # one recording of the whole session, or the coach's and the client's
 
     def __init__(self, models, show_news: bool = False):
         super().__init__()
@@ -71,28 +72,117 @@ class NewSessionPage(QWidget):
         self.refresh()
 
     def _drop_zone(self) -> QFrame:
+        """Collects the file, or the two files, dropped or chosen; nothing happens until Next."""
         zone = QFrame()
         zone.setObjectName("DropZone")
         z = QVBoxLayout(zone)
         z.setContentsMargins(20, 16, 20, 14)
         z.setSpacing(4)
+        self.files: list[dict] = []
+        # Before anything is added.
+        self.empty = QWidget()
+        e = QVBoxLayout(self.empty)
+        e.setContentsMargins(0, 0, 0, 0)
+        e.setSpacing(4)
         icon = QLabel()
         icon.setPixmap(theme.icon("upload", theme.ACCENT, 28).pixmap(28, 28))
-        title = label("Drop a recording here", "H2", wrap=False)
-        hint = label("Zoom, Teams, a voice memo, MP3, M4A, WAV, MP4 and more", "Small")
+        title = label("Drop the recording here", "H2", wrap=False)
+        hint = label("One file with both voices, or Zoom's two files, one per person. Zoom, Teams, a voice memo, "
+                     "MP3, M4A, WAV, MP4 and more.", "Small")
         for w in (icon, title, hint):
             w.setAlignment(Qt.AlignCenter)
-            z.addWidget(w)
-        z.addSpacing(6)
-        self.choose = button("Choose a recording...", primary=True)
-        self.choose.clicked.connect(self.add_requested.emit)
-        z.addWidget(self.choose, 0, Qt.AlignCenter)
-        self.tracks = button("Zoom saved one file per person? Add the coach's and client's files separately",
-                             obj="Flat")
-        self.tracks.setStyleSheet(f"color: {theme.ACCENT};")
-        self.tracks.clicked.connect(self.tracks_requested.emit)
-        z.addWidget(self.tracks, 0, Qt.AlignCenter)
+            e.addWidget(w)
+        e.addSpacing(6)
+        self.choose = button("Choose a file...", primary=True)
+        self.choose.clicked.connect(self.choose_requested.emit)
+        e.addWidget(self.choose, 0, Qt.AlignCenter)
+        z.addWidget(self.empty)
+        # With a file or two.
+        self.rows = QVBoxLayout()
+        self.rows.setSpacing(6)
+        z.addLayout(self.rows)
+        self.guide = label("", "Small")
+        self.guide.setAlignment(Qt.AlignCenter)
+        z.addWidget(self.guide)
+        acts = QHBoxLayout()
+        acts.addStretch(1)
+        self.more = button("Choose another file...")
+        self.more.clicked.connect(self.choose_requested.emit)
+        self.next = button("Next", primary=True)
+        self.next.clicked.connect(lambda: self.next_requested.emit([f["path"] for f in self.files]))
+        acts.addWidget(self.more)
+        acts.addWidget(self.next)
+        acts.addStretch(1)
+        z.addLayout(acts)
+        self._render()
         return zone
+
+    def add_files(self, paths: list[str]) -> None:
+        """Dropped or chosen files join the zone. One that isn't a recording, or a third, is turned down with a
+        plain message."""
+        for fn in paths:
+            if any(f["path"] == fn for f in self.files):
+                continue
+            if len(self.files) >= self.MAX_FILES:
+                tell(self, "Add a recording", "A session is one recording of the whole session, or the coach's and "
+                     "the client's files. To add a different file, remove one first.", "warn")
+                break
+            try:
+                info = audio.probe(fn)
+            except audio.AudioError as e:
+                tell(self, "Recording", str(e), "warn")
+                continue
+            bits = [f"{format_ts(info['duration'])} long", f"{info['size'] / 1e6:.0f} MB"]
+            if info["has_video"]:
+                bits.append("has video: only the sound will be kept")
+            self.files.append({"path": fn, "name": Path(fn).name, "detail": ", ".join(bits)})
+        self._render()
+
+    def remove_file(self, path: str) -> None:
+        self.files = [f for f in self.files if f["path"] != path]
+        self._render()
+
+    def clear_files(self) -> None:
+        self.files = []
+        self._render()
+
+    def _render(self) -> None:
+        while self.rows.count():
+            it = self.rows.takeAt(0)
+            if it.widget():
+                it.widget().hide()
+                it.widget().deleteLater()
+        have = len(self.files)
+        self.empty.setVisible(have == 0)
+        for f in self.files:
+            self.rows.addWidget(self._file_row(f))
+        self.guide.setVisible(have > 0)
+        self.more.setVisible(0 < have < self.MAX_FILES)
+        self.next.setVisible(have > 0)
+        if have == 1:
+            self.guide.setText("Is this the whole session? Press Next. Did Zoom save a separate file for the other "
+                               "person? Drop it here too, or choose it.")
+        elif have >= 2:
+            self.guide.setText("The coach's and the client's files. Press Next; the next page shows which is which.")
+
+    def _file_row(self, f: dict) -> QFrame:
+        row = QFrame()
+        row.setObjectName("FileRow")
+        h = QHBoxLayout(row)
+        h.setContentsMargins(10, 6, 6, 6)
+        h.setSpacing(10)
+        ic = QLabel()
+        ic.setPixmap(theme.icon("doc", theme.ACCENT, 20).pixmap(20, 20))
+        h.addWidget(ic)
+        text = QVBoxLayout()
+        text.setSpacing(0)
+        text.addWidget(label(f["name"], wrap=False))
+        text.addWidget(label(f["detail"], "Small"))
+        h.addLayout(text, 1)
+        x = button("", icon="cross", obj="Flat", tip="Remove this file")
+        x.clicked.connect(lambda: self.remove_file(f["path"]))
+        h.addWidget(x)
+        return row
 
     def _empty_table(self) -> QFrame:
         """The transcript table, as it looks on a session's page, with nothing in it yet."""
@@ -142,4 +232,4 @@ class NewSessionPage(QWidget):
         files = recordings_in(e.mimeData().urls())
         if files:
             e.acceptProposedAction()
-            self.files_dropped.emit(files)
+            self.add_files(files)

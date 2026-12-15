@@ -204,8 +204,8 @@ P("English translation works from 85 of those languages with the translation mod
   "The app's own screens are in English.")
 
 H("Adding a recording")
-P("The app opens on a new, empty session. Drop the recording onto it, or choose Choose a recording. To start another "
-  "session later, choose New session at the top of the list of sessions. The app reads most formats, including Zoom "
+P("The app opens on a new, empty session. Drop the recording onto it, or choose Choose a file, then press Next. To "
+  "start another session later, choose New session at the top of the list of sessions. The app reads most formats, including Zoom "
   "and Teams recordings, phone voice memos, MP3, M4A, WAV and MP4. If the file has video in it, only the sound is "
   "kept.")
 P("The app then asks you to record consent: that your client agreed to the recording, that they know you will "
@@ -218,9 +218,8 @@ P("<b>Choose the language spoken.</b> The languages you have used before are at 
   "Use initials or a code rather than the client's name. The app shows how long the transcript will take on your "
   "computer before you start.")
 P("If you record on Zoom, its recording settings have an option to save a separate audio file for each participant. "
-  "Add the coach's and the client's files separately and the speaker labels will be right every time: drop both "
-  "onto the app together, pick both in Choose a recording (hold Ctrl to pick the second), or use the link under "
-  "Choose a recording to add them one at a time.")
+  "Add the coach's and the client's files and the speaker labels will be right every time: drop or choose one, "
+  "then the other, and press Next. The next page shows which file is which.")
 P("When the transcript is ready, the original file is still where you saved it. The app keeps its own encrypted "
   "copy and offers to delete the original. Zoom saves recordings in your Documents folder, which is often synced to "
   "OneDrive, so this is worth doing. OneDrive can keep earlier versions and deleted files for a while, so also "

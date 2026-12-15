@@ -79,6 +79,7 @@ QListWidget#SessionList::item:selected {{ background: #E3ECEB; }}
 QListWidget#SessionList::item:hover:!selected {{ background: #EBEEF2; }}
 QFrame#DropZone {{ background: #F7FAF9; border: 2px dashed #A9C4C0; border-radius: 12px; }}
 QFrame#DropZone[dragging="true"] {{ background: {ACCENT_SOFT}; border-color: {ACCENT}; }}
+QFrame#FileRow {{ background: white; border: 1px solid {LINE}; border-radius: 8px; }}
 QFrame#EmptyTable {{ background: white; border: 1px solid {LINE}; border-radius: 10px; }}
 QWidget#EmptyTableHead {{ background: {SIDEBAR}; border-bottom: 1px solid {LINE}; border-top-left-radius: 10px; border-top-right-radius: 10px; }}
 QLabel#EmptyTableHeadText {{ color: {MUTED}; font-weight: 600; }}
