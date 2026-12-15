@@ -128,6 +128,7 @@ Use Windows Sandbox, never Panos's own account or another account on his compute
 - The app never updates itself. The check at start-up is on by default and can be turned off in Settings or on the first-run screen.
 - No GitHub Issues. Feedback goes to Panos.
 - Not code-signed yet, so SmartScreen warns. One option is Azure Artifact Signing as Citium Solutions Limited.
+- The copyright belongs to Citium Solutions Limited, not Panos personally: in `README.md` and Setup's file details (`COPYRIGHT` in `setup.nsi`). Citium Solutions Limited is also the publisher in Settings > Apps and Setup's file details (`PUBLISHER` in `setup.nsi` and `installer/install.py`). The credits still say "Created by Panos Malakoudis".
 - Removed in 1.0.8:
   - "Questions the coach asked", which counted question marks and was unreliable.
   - The "Languages your sessions are in" setting. The language list now follows recent use, and Speech models recommends models from Setup's answer and the languages used.
