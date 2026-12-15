@@ -1,8 +1,8 @@
 # What changed
 
-## Next version (not yet published)
-- Setup closes the app for an update instead of asking you to. An idle app locks its vault and closes by itself. If the app is in the middle of a transcription or translation, Setup waits on a "Closing the app" page and carries on as soon as the job has finished. Setup never ends the app by force. The installed app has to understand the request, so this starts working when updating from this version to the next one.
-- Setup's pictures are sharp on every display. They used to be resized by Windows' plainest method, which made the credit line and the Citium Solutions logo look ragged. The version line at the bottom of each Setup page is plain text now, instead of the engraved style that looked blurred.
+## 1.0.8-alpha.7 (test version)
+- Setup closes the app for an update instead of asking you to. An idle app locks its vault and closes by itself. If the app is in the middle of a transcription or another job, or a window in it is open and perhaps not saved, Setup waits on a "Closing the app" page and carries on as soon as that is finished. Setup never ends the app by force. The installed app has to understand the request, so this starts working when updating from this version to the next one.
+- Setup's pictures are sharp at the usual display scales (100%, 125%, 150%, 175% and 200%). They used to be resized by Windows' plainest method, which made the credit line and the Citium Solutions logo look ragged. The version line at the bottom of each Setup page is plain text now, instead of the engraved style that looked blurred.
 
 ## 1.0.8-alpha.6 (test version)
 - One Session menu instead of File and Session: New session (Ctrl+N) at the top, the open session's commands, then Lock (Ctrl+L) and Exit.
