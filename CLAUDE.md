@@ -69,6 +69,7 @@ Panos owns the project. He is an executive coach and ICF mentor coach, not a dev
   - `--network` for the update-check lock test (it starts a local web server, so Windows Firewall may ask about it),
   - `--shots` for screenshots in `.shots/`. Look at them after changing the interface.
 - `python -m ruff check .` is a quick check for mistakes (unused or undefined names). Keep it clean.
+- The same two checks, `python -m ruff check .` and `python tests/run_all.py`, run on GitHub on a Windows machine for every pull request and every push to `main` (`.github/workflows/tests.yml`). That machine has no speech models, so the model tests skip there.
 - New tests are scripts: `import _paths` on the first line, `... OK` printed at the end, and an entry in the lists in `run_all.py`.
 
 ## Building Setup

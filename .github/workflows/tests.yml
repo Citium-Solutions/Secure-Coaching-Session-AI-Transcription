@@ -1,0 +1,61 @@
+# Runs the same two checks as a developer does (CLAUDE.md, "Trying, testing, checking") on a Windows machine
+# at GitHub, for every pull request and every push to main:
+#   python -m ruff check .
+#   python tests/run_all.py
+# The machine has no speech models, so the tests that need them skip (run_all.py counts a skip as passed).
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    name: ruff and tests (Windows)
+    runs-on: windows-latest
+    timeout-minutes: 45
+    env:
+      # An empty folder, so the tests never look for an installed app's models. The engine tests then skip.
+      PCT_TEST_MODELS: ${{ runner.temp }}\no-models
+      # PySide6 without a screen. Windows' own fonts give real text sizes (test_screen_fit.py relies on that).
+      QT_QPA_PLATFORM: offscreen
+      QT_QPA_FONTDIR: C:\Windows\Fonts
+      # Tests print in UTF-8; the runner's console would otherwise be a Windows code page.
+      PYTHONUTF8: "1"
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          architecture: x64
+          cache: pip
+          cache-dependency-path: |
+            installer/requirements-win.txt
+            requirements-dev.txt
+
+      - name: Install the app's pinned packages, as Setup does
+        run: |
+          python -m pip install --require-hashes --only-binary=:all: --no-deps -r installer\requirements-win.txt
+
+      - name: Install the development tools
+        run: |
+          python -m pip install -r requirements-dev.txt
+
+      - name: Make the empty models folder
+        run: New-Item -ItemType Directory -Force -Path $env:PCT_TEST_MODELS | Out-Null
+
+      - name: Quick check for mistakes (ruff)
+        run: python -m ruff check .
+
+      - name: Run the tests
+        run: python tests/run_all.py
