@@ -1,4 +1,5 @@
-"""Model downloads survive a short internet drop: a cut-off download resumes, a failed lookup is tried again.
+"""Model downloads survive a short internet drop: a cut-off download resumes, a failed lookup is tried again,
+and Setup's log notes each drop, so it shows afterwards.
 
 No real downloads: the connection is a fake that plays back a script (data, a cut-off, a failed DNS lookup).
 """
@@ -21,6 +22,8 @@ slept = []
 time.sleep = lambda s: slept.append(s)          # no real waiting in this test
 D.RETRY_WAITS = (0.01, 0.01, 0.01)
 I.RETRY_PAUSE = 7
+said = []
+I.say = lambda text="": said.append(text)       # what Setup would write in its log
 
 BLOB = bytes(range(256)) * 12_000               # about 3 MB, standing in for model.bin
 SHA = hashlib.sha256(BLOB).hexdigest()
@@ -82,6 +85,17 @@ assert got == BLOB, "the resumed file must match, byte for byte"
 assert [s for u, s in calls if u == BIN] == [0, cut, cut], calls
 assert D.installed(root)["test"]["pin"] == f"hf:{REPO}@{REV}"
 print("1 cut-off download resumed and passed its SHA-256 check")
+
+# ...and Setup's log notes each of the three drops, in order, in plain words.
+notes = [t for t in said if "Trying again" in t]
+assert len(notes) == 3, notes
+assert notes[0].startswith(f"Couldn't get the list of files for {REPO} (") and "getaddrinfo failed" in notes[0] \
+    and notes[0].endswith("Trying again in 0.01 seconds."), notes[0]
+assert notes[1] == ("Test model: model.bin stopped at 1 of 3 MB (the connection ended after 1,200,000 of 3,072,000 "
+                    "bytes). Trying again in 0.01 seconds, carrying on from there."), notes[1]
+assert notes[2].startswith("Test model: model.bin stopped at 1 of 3 MB (") and "getaddrinfo failed" in notes[2], notes[2]
+assert said[-1] == "Test model: downloaded and checked.", said[-1]
+print("1 Setup's log noted each drop:", *notes, sep="\n    ")
 
 # 2. Resuming only checks the hash at the end: a resumed file with a wrong byte is refused.
 root = Path(tempfile.mkdtemp(prefix="sct-dl-"))

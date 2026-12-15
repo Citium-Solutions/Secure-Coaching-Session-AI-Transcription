@@ -210,6 +210,13 @@ def download_models(D, catalog: dict, root: Path, keys: list[str], update: tuple
     free = D.free_space_mb(root)
     if need and free < need + 500:
         raise SystemExit(f"  Not enough free disk space: {need / 1000:.1f} GB is needed and {free / 1000:.1f} GB is free.")
+
+    def note(text: str) -> None:
+        """A dropped connection that is being tried again: a line in Setup's log, so it shows afterwards."""
+        if not report:
+            print(flush=True)            # end the console's progress line first
+        say(text)
+
     for k in todo:
         title = catalog[k]["title"]
         state = {"last": 0.0, "t0": time.monotonic(), "b0": None}
@@ -238,7 +245,7 @@ def download_models(D, catalog: dict, root: Path, keys: list[str], update: tuple
                 print(line.ljust(WIDTH + 2), end="", flush=True)
         for attempt in range(2):
             try:
-                D.install_model(k, catalog, root, progress=show)
+                D.install_model(k, catalog, root, progress=show, note=note)
                 break
             except D.DownloadError as e:
                 print(flush=True)
