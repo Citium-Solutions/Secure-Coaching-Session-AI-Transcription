@@ -1,4 +1,5 @@
-"""The main window: the list of sessions on the left, the open session on the right."""
+"""The main window: the list of sessions on the left, New session first; the open session, or the empty session
+page, on the right."""
 
 from __future__ import annotations
 
@@ -18,10 +19,11 @@ from ..engine import Cancelled, EngineError, Models, Transcriber, Translator
 from ..jobs import Job, JobRunner, eta_text
 from ..vault import Vault, shred
 from . import theme
-from .common import Banner, Card, CheckRow, ask, button, label, scroll_area, tell
+from .common import ask, button, label, scroll_area, tell
 from .dialogs import (AboutDialog, AnonymiseDialog, ConsentDialog, ExportDialog, IcfDialog, NameDialog, PrivacyDialog,
                       SettingsDialog, SpeakersDialog, open_model_manager)
-from .new_session import NewSessionDialog
+from .new_session import NewSessionDialog, choose_recording_file
+from .new_session_page import NewSessionPage
 from .session_view import SessionView
 from .updates import UpdateBar, UpdateCheck, update_text
 from .vault_dialogs import UnlockDialog
@@ -83,72 +85,20 @@ class SessionItem(QWidget):
         return STATUS_TEXT.get(st, st or "")
 
 
-class HomePage(QWidget):
-    new_requested = Signal()
-    explain_requested = Signal(str)
-    news_closed = Signal()
+class NewSessionItem(QWidget):
+    """The first row of the list: the empty session page, where a new session starts."""
 
-    def __init__(self, models: Models, show_news: bool = False):
+    def __init__(self):
         super().__init__()
-        self.setObjectName("Page")
-        lay = QVBoxLayout(self)
-        lay.setContentsMargins(48, 40, 48, 30)
-        lay.setSpacing(14)
-        lay.addWidget(label("Your coaching sessions, transcribed privately", "H1"))
-        lay.addWidget(label("Add a recording to get a transcript with Coach and Client labels and timestamps. "
-                            "Check it while you listen, then save it as a Word document, ready for ICF or "
-                            "your mentor coach.", "Muted"))
-        b = button("Add a recording", primary=True, icon="plus")
-        b.setMinimumHeight(38)
-        b.clicked.connect(self.new_requested.emit)
-        lay.addWidget(b, 0, Qt.AlignLeft)
-        lay.addSpacing(10)
-        read = button("Read them")
-        self.news = Banner(f"New in version {__version__}: plain-English explanations of what 'offline' and "
-                           "'encrypted' mean here, and exactly which ICF guidance and laws the app is based on.",
-                           "info", [read], closable=True)
-        read.clicked.connect(lambda: (self.news.hide(), self.explain_requested.emit("offline"), self.news_closed.emit()))
-        self.news.closed.connect(self.news_closed.emit)
-        self.news.setVisible(show_news)
-        lay.addWidget(self.news)
-        self.status = Card(soft=True, spacing=4)
-        lay.addWidget(self.status)
-        tips = Card(soft=False, spacing=6)
-        tips.lay.addWidget(label("Good to know", "H2"))
-        for t in ["Choose the language spoken when you add a recording. It makes transcripts more accurate.",
-                  "Automatic transcripts always need some correcting. As the recording plays, the word being spoken "
-                  "is highlighted and the page follows along. Double-click words to change them.",
-                  "For sessions in other languages, Translate to English makes an English version line by line, "
-                  "for ICF or a mentor coach who needs one.",
-                  "Zoom can save a separate audio file for each person (in Zoom's recording settings). Adding the "
-                  "coach and client files separately gives the most reliable speaker labels.",
-                  "While a transcript is being made, the computer is slower than usual. The app shows how long is "
-                  "left; keep it open until it finishes."]:
-            tips.lay.addWidget(label(t, "Muted"))
-        lay.addWidget(tips)
-        lay.addStretch(1)
-        self.models = models
-        self.refresh()
-
-    def refresh(self):
-        lay = self.status.lay
-        while lay.count():
-            it = lay.takeAt(0)
-            if it.widget():
-                it.widget().hide()
-                it.widget().deleteLater()
-        lay.addWidget(label("Privacy", "H2"))
-        ok = offline.is_enabled()
-        lay.addWidget(CheckRow("ok" if ok else "fail", "Offline: the transcriber is blocked from the internet." if ok
-                               else "The network lock is not active. Restart the app."))
-        lay.addWidget(CheckRow("ok", "Encrypted: sessions are locked with your passphrase."))
-        n = len(self.models.asr_keys())
-        lay.addWidget(CheckRow("ok" if n else "fail", "Speech recognition runs on this computer, and the AI does not "
-                               "learn from your sessions." if n
-                               else "No speech model installed yet. Run Setup again, or open Tools > Speech models."))
-        more = button("How the app protects your sessions...", obj="Flat")
-        more.clicked.connect(lambda: self.explain_requested.emit("offline"))
-        lay.addWidget(more, 0, Qt.AlignLeft)
+        lay = QHBoxLayout(self)
+        lay.setContentsMargins(10, 8, 10, 8)
+        lay.setSpacing(8)
+        ic = QLabel()
+        ic.setPixmap(theme.icon("plus", theme.ACCENT, 18).pixmap(18, 18))
+        lay.addWidget(ic)
+        t = QLabel("New session")
+        t.setStyleSheet(f"color: {theme.ACCENT}; font-weight: 600;")
+        lay.addWidget(t, 1)
 
 
 class MainWindow(QMainWindow):
@@ -193,27 +143,8 @@ class MainWindow(QMainWindow):
         sl = QVBoxLayout(side)
         sl.setContentsMargins(16, 18, 16, 12)
         sl.setSpacing(10)
-        brand = QHBoxLayout()
-        ic = QLabel()
-        ic.setPixmap(theme.app_icon().pixmap(34, 34))
-        brand.addWidget(ic)
-        bt = QVBoxLayout()
-        bt.setSpacing(0)
-        t = QLabel("Secure Coaching Session\nAI Transcription")
-        t.setObjectName("AppTitle")
-        s = QLabel("Offline  ·  Encrypted" + ("  ·  Alpha" if PRERELEASE else ""))
-        if PRERELEASE:
-            s.setToolTip(f"Version {version_label()}: a test version. Keep your original recordings until you "
-                         "have checked each transcript.")
-        s.setObjectName("AppSub")
-        bt.addWidget(t)
-        bt.addWidget(s)
-        brand.addLayout(bt, 1)
-        sl.addLayout(brand)
-        sl.addSpacing(4)
-        self.new_btn = button("Add a recording", primary=True, icon="plus")
-        self.new_btn.setMinimumHeight(36)
-        sl.addWidget(self.new_btn)
+        # The search box and the sessions, New session first. The app's name is in the title bar; Lock and
+        # Alpha are in the status bar.
         self.search = QLineEdit()
         self.search.setPlaceholderText("Search sessions")
         self.search.setClearButtonEnabled(True)
@@ -227,18 +158,14 @@ class MainWindow(QMainWindow):
         sl.addWidget(self.list, 1)
         self.empty_note = label("No sessions yet.", "Small")
         sl.addWidget(self.empty_note)
-        # Settings, Privacy, Help and About are in the menus at the top; Lock stays at hand here too.
-        lock = button("Lock", icon="lock", obj="Flat", tip="Lock the app now (Ctrl+L). Your passphrase opens it again.")
-        lock.clicked.connect(lambda: self.lock())
-        sl.addWidget(lock, 0, Qt.AlignLeft)
         h.addWidget(side)
 
         self.stack = QStackedWidget()
-        self.home = HomePage(self.models, show_news=not self.settings.get("explainer_seen"))
-        self.home.explain_requested.connect(self.open_explain)
-        self.home.news_closed.connect(self._news_seen)
+        self.new_page = NewSessionPage(self.models, show_news=not self.settings.get("explainer_seen"))
+        self.new_page.explain_requested.connect(self.open_explain)
+        self.new_page.news_closed.connect(self._news_seen)
         self.view = SessionView(self.store, self.models)
-        self.stack.addWidget(self.home)
+        self.stack.addWidget(self.new_page)
         self.stack.addWidget(self.view)
         right = QWidget()
         rl = QVBoxLayout(right)
@@ -265,13 +192,24 @@ class MainWindow(QMainWindow):
         sb = QStatusBar()
         self.net_label = QLabel()
         sb.addWidget(self.net_label)
+        self.lock_btn = button("Lock", icon="lock", obj="Flat",
+                               tip="Lock the app now (Ctrl+L). Your passphrase opens it again.")
+        self.lock_btn.clicked.connect(lambda: self.lock())
+        sb.addWidget(self.lock_btn)
         self.job_label = QLabel("")
         sb.addPermanentWidget(self.job_label)
+        if PRERELEASE:
+            alpha = QLabel("Alpha  ")
+            alpha.setObjectName("Small")
+            alpha.setToolTip(f"Version {version_label()}: a test version. Keep your original recordings until you "
+                             "have checked each transcript.")
+            sb.addPermanentWidget(alpha)
         self.setStatusBar(sb)
         self._status()
 
-        self.new_btn.clicked.connect(self.new_session)
-        self.home.new_requested.connect(self.new_session)
+        self.new_page.add_requested.connect(self.choose_recording)
+        self.new_page.tracks_requested.connect(lambda: self.new_session(tracks=True))
+        self.new_page.files_dropped.connect(lambda files: self.new_session(files=files))
         self.search.textChanged.connect(self._fill_list)
         self.list.currentItemChanged.connect(self._select)
         self.list.itemClicked.connect(self._clicked)
@@ -443,6 +381,14 @@ class MainWindow(QMainWindow):
         cur = self.current_id
         self.list.blockSignals(True)
         self.list.clear()
+        top = QListWidgetItem()                       # New session: always first, whatever the search
+        top.setData(Qt.UserRole, None)
+        w = NewSessionItem()
+        top.setSizeHint(QSize(240, w.sizeHint().height() + 2))
+        self.list.addItem(top)
+        self.list.setItemWidget(top, w)
+        if cur is None:
+            self.list.setCurrentItem(top)
         for m in self.sessions:
             if q and q not in (m.get("label", "") + " " + m.get("tag", "") + " " + m.get("session_date", "")).casefold():
                 continue
@@ -466,15 +412,35 @@ class MainWindow(QMainWindow):
     def _select(self, item, _prev=None):
         if item is None:
             return
-        self.open_session(item.data(Qt.UserRole))
+        sid = item.data(Qt.UserRole)
+        if sid is None:
+            self.show_new_session()
+        else:
+            self.open_session(sid)
 
     def _clicked(self, item):
         """A click always opens the session, even if it is already the highlighted one in the list."""
         if item is None:
             return
         sid = item.data(Qt.UserRole)
-        if sid != self.current_id or self.stack.currentWidget() is not self.view:
+        if sid is None:
+            if self.current_id is not None or self.stack.currentWidget() is not self.new_page:
+                self.show_new_session()
+        elif sid != self.current_id or self.stack.currentWidget() is not self.view:
             self.open_session(sid)
+
+    def show_new_session(self):
+        """The empty session page, where a new session starts. Leaving a session first saves its corrections and
+        stops its recording, as when switching to another session."""
+        self.view.unload()
+        self.current_id = None
+        self.new_page.refresh()
+        self.stack.setCurrentWidget(self.new_page)
+        top = self.list.item(0)
+        if top is not None and top.data(Qt.UserRole) is None and self.list.currentItem() is not top:
+            self.list.blockSignals(True)
+            self.list.setCurrentItem(top)
+            self.list.blockSignals(False)
 
     def open_session(self, sid: str):
         meta = self._meta_for(sid)
@@ -506,12 +472,27 @@ class MainWindow(QMainWindow):
                     w.state.setText(SessionItem.state_text(m, self.runner.pending_for(sid)))
 
     # ---------------------------------------------------------------- new session
-    def new_session(self):
+    def choose_recording(self):
+        """Choose a recording..., on the empty session page: the file first, then on as if it had been dropped."""
+        if not self.models.asr_keys():
+            self.new_session()                      # says that a speech model is needed first
+            return
+        fn = choose_recording_file(self)
+        if fn:
+            self.new_session(files=[fn])
+
+    def new_session(self, files: list[str] | None = None, tracks: bool = False):
+        """Add a recording: chosen in the dialog, or dropped on the empty session page (one file for the whole
+        session, or the coach's and the client's). tracks: start with separate files for coach and client."""
         if not self.models.asr_keys():
             tell(self, "No speech model", "No speech model is installed yet. Run Setup again, or open "
                  "Tools > Speech models.", "warn")
             return
-        d = NewSessionDialog(self.settings, self.models, self)
+        if files and len(files) > 2:
+            tell(self, "Add a recording", "Drop one recording of the whole session, or the coach's and the client's "
+                 "files together.", "warn")
+            return
+        d = NewSessionDialog(self.settings, self.models, self, files=files, tracks=tracks)
         if not d.exec() or not d.result_data:
             return
         r = d.result_data
@@ -663,9 +644,7 @@ class MainWindow(QMainWindow):
                 self.store.delete_session(meta["id"])
                 self.sessions = [m for m in self.sessions if m["id"] != meta["id"]]
                 if self.current_id == meta["id"]:
-                    self.current_id = None
-                    self.view.unload()
-                    self.stack.setCurrentWidget(self.home)
+                    self.show_new_session()
                 self._fill_list()
                 if not cancelled:
                     tell(self, "Could not add the recording", str(error) if isinstance(error, (audio.AudioError, EngineError))
@@ -800,7 +779,7 @@ class MainWindow(QMainWindow):
 
     def _list_menu(self, pos):
         it = self.list.itemAt(pos)
-        if it is None:
+        if it is None or it.data(Qt.UserRole) is None:      # nothing to name or delete on New session
             return
         sid = it.data(Qt.UserRole)
         m = QMenu(self)
@@ -896,8 +875,7 @@ class MainWindow(QMainWindow):
         self.view.unload()
         self.store.delete_session(meta["id"])
         self.sessions = [m for m in self.sessions if m["id"] != meta["id"]]
-        self.current_id = None
-        self.stack.setCurrentWidget(self.home)
+        self.show_new_session()
         self._fill_list()
 
     def open_settings(self):
@@ -956,7 +934,7 @@ class MainWindow(QMainWindow):
                 self._fill_list()
                 self.open_session(reopen)
             else:
-                self.stack.setCurrentWidget(self.home)
+                self.show_new_session()
         else:
             QApplication.quit()
 

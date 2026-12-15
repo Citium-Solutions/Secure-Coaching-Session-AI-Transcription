@@ -29,22 +29,23 @@ MW.UnlockDialog = FakeUnlock
 
 win = MW.MainWindow(v, paths.load_settings()); win.start(); win.resize(1280, 820); win.show(); app.processEvents()
 def click_first():
-    it = win.list.item(0); rect = win.list.visualItemRect(it)
+    it = win.list.item(1); rect = win.list.visualItemRect(it)          # the first session: New session is row 0
     QTest.mouseClick(win.list.viewport(), Qt.LeftButton, Qt.NoModifier, rect.center()); app.processEvents()
-assert win.stack.currentWidget() is win.home
+assert win.stack.currentWidget() is win.new_page
 click_first(); assert win.stack.currentWidget() is win.view and win.current_id == m["id"], "first click opens"
 # The app locks itself (for example when a transcription finishes after 15 minutes without use), then unlocks.
 win.lock(auto=True); app.processEvents()
-print("after unlock:", "session" if win.stack.currentWidget() is win.view else "home", "| current item:", win.list.currentItem() is not None)
+print("after unlock:", "session" if win.stack.currentWidget() is win.view else "new session page", "| current item:", win.list.currentItem() is not None)
 assert win.stack.currentWidget() is win.view and win.current_id == m["id"], "returns to the session after unlocking"
 assert len(win.view.segments) == 16
-# The 1.0.2 situation: the home page shows while the list still highlights the session. A click must open it.
-win.stack.setCurrentWidget(win.home); app.processEvents()
+# The 1.0.2 situation: another page shows while the list still highlights the session. A click must open it.
+win.stack.setCurrentWidget(win.new_page); app.processEvents()
 assert win.list.currentItem() is not None
 click_first()
 assert win.stack.currentWidget() is win.view, "clicking the highlighted session opens it"
-# Lock from the button with no session open: home page after unlocking, and a click still opens the session.
-win.current_id = None; win.stack.setCurrentWidget(win.home); win.lock(); app.processEvents()
-assert win.stack.currentWidget() is win.home and win.list.currentItem() is None
+# Lock with no session open: the empty session page after unlocking, New session highlighted, and a click still
+# opens the session.
+win.current_id = None; win.stack.setCurrentWidget(win.new_page); win.lock(); app.processEvents()
+assert win.stack.currentWidget() is win.new_page and win.list.currentItem() is win.list.item(0)
 click_first(); assert win.stack.currentWidget() is win.view
 print("LOCK/CLICK TEST OK")

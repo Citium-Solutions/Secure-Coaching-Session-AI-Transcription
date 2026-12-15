@@ -45,8 +45,21 @@ def main_window():
         v.unlock("test passphrase")
     w = MW.MainWindow(v, s)
     w.start()                                       # reads the session list (from the throwaway folder)
-    w.open_session(meta["id"])                      # the taller of its two pages
+    w.open_session(meta["id"])                      # an open session
     assert w.stack.currentWidget() is w.view
+    return w
+
+
+def new_session_page(notices: bool = True):
+    """The main window as it opens: the empty session page. With both of its notices (what's new, and no speech
+    model yet), it is at its tallest."""
+    if not v.unlocked:
+        v.unlock("test passphrase")
+    w = MW.MainWindow(v, s)
+    w.start()
+    assert w.stack.currentWidget() is w.new_page
+    w.new_page.news.setVisible(notices)
+    w.new_page.no_model.setVisible(notices)
     return w
 
 
@@ -55,6 +68,7 @@ WINDOWS = [
     ("unlock", lambda: vault_dialogs.UnlockDialog(v)),
     ("new passphrase", lambda: vault_dialogs.NewPassphraseDialog(v)),
     ("main window", main_window),
+    ("main window, new session", new_session_page),
     ("model manager", lambda: mm.ModelManager()),
     ("explanations", lambda: explain_view.ExplainDialog()),
     ("retention help", lambda: explain_view.RetentionHelpDialog(s)),
@@ -139,6 +153,13 @@ screen_fit.fit_to_screen(w, QRect(0, 0, 1280, 672)); w.show(); app.processEvents
 page = next(sa for sa in w.findChildren(QAbstractScrollArea) if getattr(sa, "widget", lambda: None)() is w.stack)
 assert page.verticalScrollBar().maximum() == 0, ("the session page scrolls", page.verticalScrollBar().maximum())
 print("open session on a 1280 x 672 screen: no scrolling, transcript table", w.view.table.height(), "px high")
+w.close()
+# The empty session page, without notices, doesn't scroll there either.
+w = new_session_page(notices=False)
+screen_fit.fit_to_screen(w, QRect(0, 0, 1280, 672)); w.show(); app.processEvents()
+page = next(sa for sa in w.findChildren(QAbstractScrollArea) if getattr(sa, "widget", lambda: None)() is w.stack)
+assert page.verticalScrollBar().maximum() == 0, ("the empty session page scrolls", page.verticalScrollBar().maximum())
+print("empty session page on a 1280 x 672 screen: no scrolling")
 w.close()
 
 # A window that ends up partly off the screen is moved back on.
