@@ -17,7 +17,7 @@ Panos owns the project. He is an executive coach and ICF mentor coach, not a dev
    - the update check (`app/check_updates.py`)
 
    The app never imports network code. It starts those programs and reads their answers. Keep it that way.
-4. **`settings.json` and the logs are not encrypted.** Nothing about clients goes there: only preferences and languages.
+4. **`settings.json` and the logs are not encrypted.** Nothing about clients goes there: only preferences and languages. That includes file and folder names (a folder can be named after a client), so the export folder is not saved, and the log records an error's kind and place, never its message.
 5. **Everything Setup downloads is pinned and checked by SHA-256**: Python packages in `installer/requirements-win.txt` (installed with `--require-hashes`), models in `app/models.json`. Never switch to "latest".
 6. **Wording**: plain English for coaches, UK spelling (anonymised, licence), short sentences. The explanations in `app/pct/explain.py` appear in the app, the first-run screens and the guide. Change them there, then rebuild the guide. Claims about privacy must stay exactly true. For example, say "nothing about your sessions goes online", not "nothing goes online", because the update check goes online.
 7. **Versions**: `x.y.z` for releases, `x.y.z-alpha.n` or `-beta.n` for test versions. A test version shows as "1.0.8 (alpha 1)" and is published as a GitHub pre-release.
@@ -36,7 +36,7 @@ Panos owns the project. He is an executive coach and ICF mentor coach, not a dev
 | `installer/install.py` | Steps shared with Setup, and a command-line installer. |
 | `installer/requirements-win.txt` | The runtime's Python packages, pinned with hashes. |
 | `tools/` | `make_guide.py` (Guide.pdf), `package.py` (builds Setup into `dist/`), `run_dev.py`, `make_setup_art.py` and `flatten_logo.py` (Setup's pictures and the logo; these need cairo, so use Linux or WSL). |
-| `tests/` | `run_all.py`, `_paths.py`, test recordings in `data/`, and a Linux-only Setup harness in `wine/`. |
+| `tests/` | `run_all.py`, `_paths.py` and test recordings in `data/`. |
 | `docs/releases/` | The release notes as published. |
 | `README.md`, `README.txt`, `Guide.pdf`, `CHANGELOG.md`, `SECURITY.md`, `BUILDING.txt` | The GitHub page, the read-me installed with the app, the user guide, what changed, the security policy, build notes. |
 
@@ -68,7 +68,7 @@ Panos owns the project. He is an executive coach and ICF mentor coach, not a dev
   - `--models` for the end-to-end tests with real speech models (slow),
   - `--network` for the update-check lock test (it starts a local web server, so Windows Firewall may ask about it),
   - `--shots` for screenshots in `.shots/`. Look at them after changing the interface.
-- `python -m pyflakes app` is a quick check for mistakes.
+- `python -m ruff check .` is a quick check for mistakes (unused or undefined names). Keep it clean.
 - New tests are scripts: `import _paths` on the first line, `... OK` printed at the end, and an entry in the lists in `run_all.py`.
 
 ## Building Setup
