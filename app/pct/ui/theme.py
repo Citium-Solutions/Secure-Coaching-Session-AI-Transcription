@@ -77,6 +77,11 @@ QListWidget#SessionList {{ background: transparent; border: none; outline: none;
 QListWidget#SessionList::item {{ border-radius: 8px; margin: 1px 0; }}
 QListWidget#SessionList::item:selected {{ background: #E3ECEB; }}
 QListWidget#SessionList::item:hover:!selected {{ background: #EBEEF2; }}
+QFrame#DropZone {{ background: #F7FAF9; border: 2px dashed #A9C4C0; border-radius: 12px; }}
+QFrame#DropZone[dragging="true"] {{ background: {ACCENT_SOFT}; border-color: {ACCENT}; }}
+QFrame#EmptyTable {{ background: white; border: 1px solid {LINE}; border-radius: 10px; }}
+QWidget#EmptyTableHead {{ background: {SIDEBAR}; border-bottom: 1px solid {LINE}; border-top-left-radius: 10px; border-top-right-radius: 10px; }}
+QLabel#EmptyTableHeadText {{ color: {MUTED}; font-weight: 600; }}
 QTableView {{
     border: 1px solid {LINE}; border-radius: 10px; gridline-color: transparent; background: white;
     selection-background-color: #E3EFED; selection-color: {INK}; alternate-background-color: #FAFBFC;
@@ -166,6 +171,7 @@ ICONS = {
     "edit": f'<path {_P} d="M5 19l1-4L15.5 5.5a2.1 2.1 0 0 1 3 3L9 18z"/><path {_P} d="M13.5 7.5l3 3"/>',
     "tag": f'<path {_P} d="M4 4.5h7.5L20 13l-7 7-8.5-8.5z"/><circle cx="8.5" cy="8.5" r="1.4" fill="{{c}}"/>',
     "unlock": f'<rect {_P} x="5" y="10.5" width="14" height="9.5" rx="2"/><path {_P} d="M8 10.5V8a4 4 0 0 1 7.8-1.3"/>',
+    "upload": f'<path {_P} d="M12 15V4.5M7.5 9 12 4.5 16.5 9"/><path {_P} d="M4.5 14.5v3a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-3"/>',
 }
 
 

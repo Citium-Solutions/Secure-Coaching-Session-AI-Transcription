@@ -17,7 +17,7 @@ def fake_words(truth):
     return _words
 
 def run(name, tracks_mode=False):
-    truth = json.load(open(f"{_paths.DATA}/{name}_truth.json"))
+    truth = json.load(open(f"{_paths.DATA}/{name}_truth.json", encoding="utf-8"))
     E.Transcriber._words = fake_words(truth)
     E.Models.asr_for = lambda self, q, l: "whisper-fake"
     tx = E.Transcriber(threads=2)

@@ -204,19 +204,22 @@ P("English translation works from 85 of those languages with the translation mod
   "The app's own screens are in English.")
 
 H("Adding a recording")
-P("Choose Add a recording. The app first asks you to record consent: that your client agreed to the recording, that "
-  "they know you will transcribe it with AI that runs on your own computer, and what you will use it for. If the recording is for an ICF "
+P("The app opens on a new, empty session. Drop the recording onto it, or choose Choose a recording. To start another "
+  "session later, choose New session at the top of the list of sessions. The app reads most formats, including Zoom "
+  "and Teams recordings, phone voice memos, MP3, M4A, WAV and MP4. If the file has video in it, only the sound is "
+  "kept.")
+P("The app then asks you to record consent: that your client agreed to the recording, that they know you will "
+  "transcribe it with AI that runs on your own computer, and what you will use it for. If the recording is for an ICF "
   "credential application, it also asks you to confirm that you have the client's written permission, as ICF "
   "requires. This record is kept, encrypted, with the session.")
-P("Then choose the recording. The app reads most formats, including Zoom and Teams recordings, phone voice memos, "
-  "MP3, M4A, WAV and MP4. If the file has video in it, only the sound is kept.")
 P("<b>Choose the language spoken.</b> The languages you have used before are at the top of the list, and the one "
   "you used last is already chosen. Choosing it yourself gives a more accurate transcript than letting the app guess. For languages other than English, Highest accuracy usually gives a noticeably better result, if you "
   "installed it. Say how many people speak (leave it at two for one-to-one coaching) and give the session a name. "
   "Use initials or a code rather than the client's name. The app shows how long the transcript will take on your "
   "computer before you start.")
 P("If you record on Zoom, its recording settings have an option to save a separate audio file for each participant. "
-  "Add the coach's and the client's files separately and the speaker labels will be right every time.")
+  "Add the coach's and the client's files separately (drop both together, or choose the link under Choose a "
+  "recording) and the speaker labels will be right every time.")
 P("When the transcript is ready, the original file is still where you saved it. The app keeps its own encrypted "
   "copy and offers to delete the original. Zoom saves recordings in your Documents folder, which is often synced to "
   "OneDrive, so this is worth doing. OneDrive can keep earlier versions and deleted files for a while, so also "
@@ -235,7 +238,8 @@ bullets(["<b>1. Transcribe</b>: the app writes down what was said. You can name 
 P("Everything else is in the menus at the top of the window. <b>File</b>: add a recording (Ctrl+N), lock the app "
   "(Ctrl+L) or exit. <b>Session</b>: the open session's commands, such as naming the speakers, transcribing again or "
   "deleting it. <b>Tools</b>: Settings, the speech models and the privacy check. <b>Help</b>: this guide (F1), the "
-  "explanations of how the app protects your sessions, Check for updates, and About.")
+  "explanations of how the app protects your sessions, Check for updates, and About. Lock is also at the bottom of "
+  "the window.")
 
 H("Naming and labelling sessions")
 P("Next to each session's name is a label: a few words you will recognise it by, such as For my PCC application or "

@@ -46,7 +46,7 @@ setup.stack.setCurrentIndex(vault_dialogs.SetupDialog.PREFS); app.processEvents(
 setup.grab().save(str(_paths.SHOTS / "60_small_preferences.png")); print("60_small_preferences.png")
 setup.close()
 win = MW.MainWindow(v, s); win.start()
-shot(win, "home")
+shot(win, "new")                                # the empty session page
 win.open_session(meta["id"]); app.processEvents()
 win.grab().save(str(_paths.SHOTS / "60_small_session.png")); print("60_small_session.png")
 win.close()

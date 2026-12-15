@@ -33,6 +33,15 @@ QUALITY_TEXT = {
 }
 
 
+def choose_recording_file(parent) -> str:
+    """Windows' file chooser for a recording, starting in Zoom's folder if there is one. Empty if none was chosen."""
+    zoom = Path.home() / "Documents" / "Zoom"
+    start = str(zoom) if zoom.exists() else str(Path.home())
+    exts = " ".join("*" + e for e in audio.SUPPORTED_EXTENSIONS)
+    fn, _ = QFileDialog.getOpenFileName(parent, "Choose a recording", start, f"Recordings ({exts});;All files (*)")
+    return fn
+
+
 class FilePicker(QWidget):
     def __init__(self, caption: str):
         super().__init__()
@@ -55,16 +64,17 @@ class FilePicker(QWidget):
         self.on_change = None
 
     def _pick(self):
-        start = str(Path.home() / "Documents" / "Zoom") if (Path.home() / "Documents" / "Zoom").exists() else str(Path.home())
-        exts = " ".join("*" + e for e in audio.SUPPORTED_EXTENSIONS)
-        fn, _ = QFileDialog.getOpenFileName(self, "Choose a recording", start, f"Recordings ({exts});;All files (*)")
-        if not fn:
-            return
+        fn = choose_recording_file(self)
+        if fn:
+            self.set_file(fn)
+
+    def set_file(self, fn: str) -> bool:
+        """Use this recording: chosen here, or dropped on the empty session page. False if it can't be read."""
         try:
             info = audio.probe(fn)
         except audio.AudioError as e:
             tell(self, "Recording", str(e), "warn")
-            return
+            return False
         self.path, self.info = fn, info
         self.name.setText(Path(fn).name)
         bits = [f"{format_ts(info['duration'])} long", f"{info['size'] / 1e6:.0f} MB"]
@@ -76,10 +86,14 @@ class FilePicker(QWidget):
         self.detail.setText(". ".join(b[0].upper() + b[1:] for b in bits) + ".")
         if self.on_change:
             self.on_change()
+        return True
 
 
 class NewSessionDialog(QDialog):
-    def __init__(self, settings: dict, models: Models, parent=None):
+    def __init__(self, settings: dict, models: Models, parent=None, files: list[str] | None = None,
+                 tracks: bool = False):
+        """files: recordings already chosen (dropped on the empty session page): one for the whole session, or the
+        coach's and the client's. tracks: start with separate files for coach and client."""
         super().__init__(parent)
         self.settings, self.models = settings, models
         self.result_data: dict | None = None
@@ -108,6 +122,12 @@ class NewSessionDialog(QDialog):
         self._consent_page()
         self._recording_page()
         self._go(0)
+        files = list(files or [])
+        if tracks or len(files) == 2:
+            self.mode_tracks.setChecked(True)
+        pickers = [self.f_single] if len(files) == 1 else [self.f_coach, self.f_client]
+        for picker, fn in zip(pickers, files):
+            picker.set_file(fn)
 
     def _scroll(self, inner: QWidget) -> QScrollArea:
         sa = QScrollArea()

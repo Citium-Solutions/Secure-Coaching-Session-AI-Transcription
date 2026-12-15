@@ -12,7 +12,7 @@ from pct.vault import Vault
 import pct.ui.main_window as MW
 from pct.ui.dialogs import NameDialog
 import numpy as np
-truth = json.load(open(str(_paths.DATA / "el_dialogue_truth.json"))) if os.path.exists(str(_paths.DATA / "el_dialogue_truth.json")) else None
+truth = json.load(open(str(_paths.DATA / "el_dialogue_truth.json"), encoding="utf-8")) if os.path.exists(str(_paths.DATA / "el_dialogue_truth.json")) else None
 en = json.load(open(str(_paths.DATA / "en_dialogue_truth.json")))
 words = []
 for t in en:
