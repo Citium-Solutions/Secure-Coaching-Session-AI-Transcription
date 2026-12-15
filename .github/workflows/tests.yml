@@ -23,8 +23,6 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 45
     env:
-      # An empty folder, so the tests never look for an installed app's models. The engine tests then skip.
-      PCT_TEST_MODELS: ${{ runner.temp }}\no-models
       # PySide6 without a screen. Windows' own fonts give real text sizes (test_screen_fit.py relies on that).
       QT_QPA_PLATFORM: offscreen
       QT_QPA_FONTDIR: C:\Windows\Fonts
@@ -51,8 +49,12 @@ jobs:
         run: |
           python -m pip install -r requirements-dev.txt
 
-      - name: Make the empty models folder
-        run: New-Item -ItemType Directory -Force -Path $env:PCT_TEST_MODELS | Out-Null
+      - name: Point the tests at an empty models folder
+        # So they never look for an installed app's models. The tests that need models then skip.
+        run: |
+          $models = Join-Path $env:RUNNER_TEMP 'no-models'
+          New-Item -ItemType Directory -Force -Path $models | Out-Null
+          "PCT_TEST_MODELS=$models" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
 
       - name: Quick check for mistakes (ruff)
         run: python -m ruff check .
