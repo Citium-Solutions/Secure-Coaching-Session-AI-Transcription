@@ -1,6 +1,6 @@
 # What changed
 
-## Next version (not yet published)
+## 1.0.8-alpha.6 (test version)
 - One Session menu instead of File and Session: New session (Ctrl+N) at the top, the open session's commands, then Lock (Ctrl+L) and Exit.
 - Deleting a session now says that your original recording file, if it is still on this computer, is not touched.
 
