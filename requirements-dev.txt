@@ -3,4 +3,4 @@
 #   python -m pip install -r requirements-dev.txt
 pytest==9.2.0        # tests/test_core.py
 reportlab==5.0.1     # tools/make_guide.py (Guide.pdf)
-pyflakes==4.1.0      # a quick check for mistakes: python -m pyflakes app
+ruff==0.17.7         # a quick check for mistakes: python -m ruff check .

@@ -1,6 +1,6 @@
 """Every menu command runs (dialogs answered at once), and the session menu follows the open session."""
 import _paths  # noqa: F401  first: the app's path, the models, and a safety net for real sessions
-import os, sys, json, tempfile
+import os, json, tempfile
 os.environ["QT_QPA_PLATFORM"] = "offscreen"; os.environ["PCT_DATA_DIR"] = tempfile.mkdtemp()
 from pct import offline; offline.enable()
 from PySide6.QtWidgets import QApplication, QDialog, QMessageBox

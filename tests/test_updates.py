@@ -52,7 +52,7 @@ assert read_answer("Traceback ...")["status"] == "error" and read_answer('{"stat
 assert read_answer('{"status": "weird"}')["status"] == "error"
 
 # --- what the app shows
-from PySide6.QtWidgets import QApplication, QMessageBox, QProgressDialog
+from PySide6.QtWidgets import QApplication, QMessageBox
 app = QApplication([])
 from pct.ui import theme; theme.apply(app)
 from pct import paths

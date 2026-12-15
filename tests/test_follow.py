@@ -1,6 +1,6 @@
 """1.0.5: word highlighting while playing, following the playback, Ctrl+click to play a word, clearer labels."""
 import _paths  # noqa: F401  first: the app's path, the models, and a safety net for real sessions
-import os, sys, json, tempfile, time
+import os, json, tempfile
 os.environ["QT_QPA_PLATFORM"] = "offscreen"; os.environ["PCT_DATA_DIR"] = tempfile.mkdtemp()
 from pct import offline; offline.enable()
 from PySide6.QtWidgets import QApplication
@@ -8,7 +8,7 @@ from PySide6.QtCore import Qt, QPoint, QPointF, QEvent
 from PySide6.QtGui import QWheelEvent, QMouseEvent
 app = QApplication([])
 from pct.ui import theme; theme.apply(app)
-from pct import paths, store as S, audio as A, transcript as T, engine as E
+from pct import paths, store as S, transcript as T, engine as E
 from pct.vault import Vault
 from pct.ui.session_view import SessionView
 from pct.ui.transcript_model import TEXT, WORD_ROLE

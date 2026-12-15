@@ -1,6 +1,6 @@
 """The data folder moves from the app's earlier name to the new one, safely."""
 import _paths  # noqa: F401  first: the app's path, the models, and a safety net for real sessions
-import importlib, os, sys, tempfile
+import importlib, os, tempfile
 from pathlib import Path
 os.environ.pop("PCT_DATA_DIR", None)
 

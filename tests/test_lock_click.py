@@ -1,6 +1,6 @@
 """Regression test: after the app locks and unlocks, a finished session must open when clicked."""
 import _paths  # noqa: F401  first: the app's path, the models, and a safety net for real sessions
-import os, sys, json, tempfile, time
+import os, json, tempfile
 os.environ["QT_QPA_PLATFORM"] = "offscreen"; os.environ["PCT_DATA_DIR"] = tempfile.mkdtemp()
 from pct import offline; offline.enable()
 from PySide6.QtWidgets import QApplication

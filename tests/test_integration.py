@@ -1,6 +1,6 @@
 import _paths  # noqa: F401  first: the app's path, the models, and a safety net for real sessions
 _paths.skip_unless_models("vad", "speakers")
-import os, sys, json, tempfile, time
+import os, json, tempfile, time
 os.environ["QT_QPA_PLATFORM"] = "offscreen"
 os.environ["PCT_DATA_DIR"] = tempfile.mkdtemp()
 from pct import offline; offline.enable()
@@ -9,7 +9,7 @@ app = QApplication([])
 from pct.ui import theme; theme.apply(app)
 from pct import engine as E, paths, store as S, transcript as T
 from pct.vault import Vault
-import pct.ui.main_window as MW, pct.ui.common as C
+import pct.ui.main_window as MW
 MW.ask = lambda *a, **k: True; MW.tell = lambda *a, **k: print("TELL:", a[1:3])
 truth = {n: json.load(open(f"{_paths.DATA}/{n}_truth.json", encoding="utf-8")) for n in ("en_dialogue", "el_dialogue")}
 EN = {"el": ["Good evening Maria. What would you like to discuss today?"]}

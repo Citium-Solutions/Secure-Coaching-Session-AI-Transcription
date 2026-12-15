@@ -1,11 +1,11 @@
 import _paths  # noqa: F401  first: the app's path, the models, and a safety net for real sessions
-import os, sys, json, tempfile
+import os, json, tempfile
 os.environ["QT_QPA_PLATFORM"] = "offscreen"; os.environ["PCT_DATA_DIR"] = tempfile.mkdtemp()
 from pct import offline; offline.enable()
 from PySide6.QtWidgets import QApplication
 app = QApplication([])
 from pct.ui import theme; theme.apply(app)
-from pct import paths, store as S, transcript as T, engine as E
+from pct import paths, store as S, transcript as T
 from pct.vault import Vault
 import pct.ui.main_window as MW
 import numpy as np

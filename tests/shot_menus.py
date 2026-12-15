@@ -1,10 +1,10 @@
 """Screenshots of the main window with its menu bar, each menu opened, and Settings."""
 import _paths  # noqa: F401  first: the app's path, the models, and a safety net for real sessions
-import os, sys, json, tempfile
+import os, json, tempfile
 os.environ["QT_QPA_PLATFORM"] = "offscreen"; os.environ["PCT_DATA_DIR"] = tempfile.mkdtemp()
 from pct import offline; offline.enable()
 from PySide6.QtWidgets import QApplication
-from PySide6.QtGui import QPainter, QPixmap
+from PySide6.QtGui import QPainter
 from PySide6.QtCore import QPoint
 app = QApplication([])
 from pct.ui import theme; theme.apply(app)

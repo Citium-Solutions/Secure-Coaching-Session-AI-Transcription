@@ -1,5 +1,5 @@
 import _paths  # noqa: F401  first: the app's path, the models, and a safety net for real sessions
-import os, sys, json, tempfile, shutil
+import os, json, tempfile
 os.environ["QT_QPA_PLATFORM"] = "offscreen"; os.environ["PCT_DATA_DIR"] = tempfile.mkdtemp()
 _paths.skip_unless_models("whisper-turbo")
 have = json.load(open(str(_paths.MODELS / "installed.json"))); have["whisper-turbo"]["pin"] = "hf:old@1234"

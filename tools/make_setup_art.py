@@ -53,7 +53,6 @@ def welcome() -> None:
     c.paint()
 
     # A quiet sound wave across the lower part: what the app listens to.
-    import math
     base = 418
     n = 23
     gap = (w - 48) / n

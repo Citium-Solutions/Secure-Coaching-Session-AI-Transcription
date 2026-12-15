@@ -1,6 +1,5 @@
 import _paths  # noqa: F401  first: the app's path, the models, and a safety net for real sessions
-import io, os, sys, json, threading, tempfile, time
-from pathlib import Path
+import os, tempfile
 import numpy as np, pytest
 os.environ["PCT_DATA_DIR"] = tempfile.mkdtemp()
 from pct import vault as V, store as S, audio as A, offline, paths

@@ -1,9 +1,8 @@
 """Tests for 1.0.3 and later: explanations, wizard pages, recent languages, retention helper, estimates, consent layout."""
 import _paths  # noqa: F401  first: the app's path, the models, and a safety net for real sessions
-import os, sys, json, tempfile, time
+import os, json, tempfile, time
 os.environ["QT_QPA_PLATFORM"] = "offscreen"; os.environ["PCT_DATA_DIR"] = tempfile.mkdtemp()
 from PySide6.QtWidgets import QApplication
-from PySide6.QtCore import Qt
 app = QApplication([])
 from pct import paths, machine as M, explain, retention_rules as R, jobs, power, engine as E, audio as A, __version__
 from pct.ui import theme
