@@ -1,13 +1,13 @@
 import _paths  # noqa: F401  first: the app's path, the models, and a safety net for real sessions
 _paths.skip_unless_models("whisper-turbo", "translate", "vad", "speakers")
-import os, sys, json, tempfile, time
+import os, tempfile, time
 os.environ["QT_QPA_PLATFORM"] = "offscreen"
 os.environ["PCT_DATA_DIR"] = tempfile.mkdtemp()
 from pct import offline; offline.enable()
 from PySide6.QtWidgets import QApplication
 app = QApplication([])
 from pct.ui import theme; theme.apply(app)
-from pct import paths, store as S, transcript as T, export as X
+from pct import paths, store as S, transcript as T
 from pct.vault import Vault
 import pct.ui.main_window as MW
 MW.ask = lambda *a, **k: False if "Open the folder" in str(a) else True; MW.tell = lambda *a, **k: print("TELL:", a[1:3])

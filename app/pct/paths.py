@@ -109,7 +109,8 @@ DEFAULT_SETTINGS = {
     "auto_lock_minutes": 15,             # 0 means never
     "cpu_threads": 0,                    # 0 means automatic
     "export_note": True,                 # add a line saying how the transcript was made
-    "last_export_dir": "",
+    # Not kept here: the folder files were last saved to ("last_export_dir"). A folder name can be a
+    # client's, and this file is not encrypted, so the app remembers it only until it closes.
     "speed": {},                         # model -> seconds of work per second of audio, as measured here
     "explainer_seen": "",                # version whose explanations the coach has been shown
     "coach_region": "",                  # where the coach is based, for the retention helper (nothing about clients)

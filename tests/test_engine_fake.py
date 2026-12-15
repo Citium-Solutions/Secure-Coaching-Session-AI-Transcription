@@ -1,7 +1,6 @@
 import _paths  # noqa: F401  first: the app's path, the models, and a safety net for real sessions
 _paths.skip_unless_models("vad", "speakers")
-import os, sys, json, threading
-import numpy as np
+import json, threading
 from pct import engine as E, audio as A, transcript as T
 
 def fake_words(truth):

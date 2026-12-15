@@ -3,7 +3,7 @@
 How the files in this folder were made: Piper TTS voices (a folder per voice, set PIPER_VOICES), two invented
 people and an invented conversation, so no real client is in the tests. The separate coach and client tracks
 were then saved as AAC .m4a, as Zoom gives them."""
-import sys, json, numpy as np, sherpa_onnx as so, subprocess, wave, os
+import json, numpy as np, subprocess, wave, os
 M = os.environ.get("PIPER_VOICES", "piper-voices")
 import warnings; warnings.filterwarnings("ignore")
 from piper import PiperVoice

@@ -163,7 +163,8 @@ def speed_test() -> int:
 
 def _excepthook(exc_type, exc, tb):
     text = "".join(traceback.format_exception(exc_type, exc, tb))
-    log.error("Unhandled error: %s", text.strip().splitlines()[-1])
+    from .jobs import brief_error
+    log.error("Unhandled error: %s", brief_error(exc, text))      # the kind and the place, never the message
     try:
         from PySide6.QtWidgets import QApplication
         from .ui.common import tell

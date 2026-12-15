@@ -1,0 +1,8 @@
+# A quick check for mistakes: python -m ruff check .
+# The same checks as pyflakes (unused imports and names, undefined names), with "# noqa" marks respected.
+line-length = 120
+target-version = "py312"
+extend-exclude = [".venv", ".dev-data", ".models", ".shots", "dist", "runtime"]
+
+[lint]
+select = ["F"]

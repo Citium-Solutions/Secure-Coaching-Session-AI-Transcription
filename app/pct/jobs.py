@@ -13,6 +13,18 @@ from PySide6.QtCore import QObject, QThread, Signal
 log = logging.getLogger("pct.jobs")
 
 
+def brief_error(exc: BaseException, trace: str = "") -> str:
+    """What goes in the log for a failure: the error's kind and where in the app it happened, never its message.
+    A message can name a file, and a file or folder name can be a client's; the log isn't encrypted."""
+    where = ""
+    for line in reversed(trace.splitlines()):
+        if line.lstrip().startswith('File "') and "pct" in line:
+            path, _, rest = line.strip()[6:].partition('", line ')
+            where = f" at {path.replace(chr(92), '/').rsplit('/', 1)[-1]}:{rest.split(',')[0]}"
+            break
+    return f"{type(exc).__name__}{where}"
+
+
 class Job:
     """A unit of background work. `fn(job)` runs on a worker thread and may call job.report()."""
 
@@ -103,7 +115,7 @@ class JobRunner(QObject):
         self.current, self.worker = None, None
         if w.error is not None:
             if not isinstance(w.error, (InterruptedError,)) and type(w.error).__name__ != "Cancelled":
-                log.error("Job %s failed: %s", job.kind, w.trace.splitlines()[-1] if w.trace else w.error)
+                log.error("Job %s failed: %s", job.kind, brief_error(w.error, w.trace))
             self.failed.emit(job, w.error, w.trace)
         else:
             self.finished.emit(job, w.result)

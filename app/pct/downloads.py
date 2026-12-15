@@ -15,7 +15,6 @@ import os
 import shutil
 import ssl
 import tarfile
-import tempfile
 import time
 import urllib.error
 import urllib.parse
