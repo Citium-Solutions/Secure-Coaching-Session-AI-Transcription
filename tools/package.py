@@ -43,7 +43,35 @@ if r.returncode != 0 or not setup.exists():
     if "amd64-unicode" in out:      # this NSIS has only the 32-bit parts
         out += "\n" + NEEDS_64BIT
     sys.exit(out)
+
+
+def defender_verdict(path: Path) -> str:
+    """Windows Defender's view of the built Setup: "clean", "flagged" or "unchecked" (not Windows, or no Defender).
+
+    Defender's machine-learning guesses sometimes flag an unsigned installer (1.0.8-alpha.4's was flagged as
+    Trojan:Win32/Wacatac.B!ml although the same code built again was not). Builds aren't byte-identical, so a
+    flagged build is simply built again. The scan is told not to remove anything."""
+    mp = Path(r"C:\Program Files\Windows Defender\MpCmdRun.exe")
+    if sys.platform != "win32" or not mp.exists():
+        return "unchecked"
+    r = subprocess.run([str(mp), "-Scan", "-ScanType", "3", "-File", str(path), "-DisableRemediation"],
+                       capture_output=True, text=True)
+    out = r.stdout + r.stderr
+    if "found no threats" in out:
+        return "clean"
+    if "found" in out and "threats" in out:
+        return "flagged"
+    return "unchecked"
+
+
+verdict = defender_verdict(setup)
+if verdict == "flagged":
+    setup.unlink(missing_ok=True)
+    sys.exit("Windows Defender flagged this build (a false alarm its machine learning sometimes raises for unsigned "
+             "installers). The file was deleted. Run the build again: builds differ slightly, and the next one is "
+             "usually clean. Never publish a flagged build.")
 sha = hashlib.sha256(setup.read_bytes()).hexdigest()
 (DIST / f"SHA256SUMS-{__version__}.txt").write_text(f"{sha}  {setup.name}\n", encoding="utf-8")
 print(setup.name, round(setup.stat().st_size / 1e6, 2), "MB")
 print("SHA-256", sha)
+print("Windows Defender:", {"clean": "scanned, clean", "unchecked": "not scanned here"}[verdict])

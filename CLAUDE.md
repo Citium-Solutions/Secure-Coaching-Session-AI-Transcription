@@ -77,7 +77,7 @@ Panos owns the project. He is an executive coach and ICF mentor coach, not a dev
 1. Set the version in `app/pct/__init__.py` (`__version__`), `installer/install.py` (`VERSION`), `Install.cmd` (the title line) and `README.txt` (the first lines). `setup.nsi` reads it itself.
 2. Add an entry at the top of `CHANGELOG.md`.
 3. If `explain.py` or the guide changed, run `python tools/make_guide.py`. It needs the Carlito font on Linux, or Calibri on Windows.
-4. Run `python tools/package.py`. It writes `dist/SecureCoachingTranscription-Setup-<version>.exe` and `dist/SHA256SUMS-<version>.txt`. Builds aren't byte-identical, so a checksum belongs to the exact file you upload.
+4. Run `python tools/package.py`. It writes `dist/SecureCoachingTranscription-Setup-<version>.exe` and `dist/SHA256SUMS-<version>.txt`, and scans the file with Windows Defender. Builds aren't byte-identical, so a checksum belongs to the exact file you upload. If Defender flags a build (its machine learning sometimes does, for unsigned installers: 1.0.8-alpha.4 had to be withdrawn), the script deletes it; build again and the next one is usually clean. Never publish a flagged build.
 5. Test it on Windows with the checklist below.
 
 ## Releasing on GitHub
