@@ -12,7 +12,7 @@ set "PYZIP=python-%PYVER%-embed-amd64.zip"
 set "PYURL=https://www.python.org/ftp/python/%PYVER%/%PYZIP%"
 
 echo.
-echo   Secure Coaching Session AI Transcription 1.0.8-alpha.4: setup
+echo   Secure Coaching Session AI Transcription 1.0.8-alpha.5: setup
 echo   ==============================================================
 echo.
 echo   This installs an app that turns recordings of coaching sessions into

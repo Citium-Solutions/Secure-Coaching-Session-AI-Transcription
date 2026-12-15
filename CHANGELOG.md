@@ -1,6 +1,9 @@
 # What changed
 
-## 1.0.8-alpha.4 (test version)
+## 1.0.8-alpha.5 (test version)
+- The same as alpha 4, rebuilt. Windows Defender wrongly flagged alpha 4's Setup file as a threat (a machine-learning guess, with nothing behind it: the same code built again is not flagged), so alpha 4 was withdrawn before anyone installed it. Every Setup is now scanned with Windows Defender before it is published.
+
+## 1.0.8-alpha.4 (test version, withdrawn)
 - On the New session page, the box now collects what you drop or choose, and nothing happens until you press Next. So for Zoom's two files, one per person, drop or choose one, then the other: no need to pick both at once. The link under the button is gone.
 - Two small privacy improvements. The app no longer remembers the folder you last saved files to between runs, because that is kept in an unencrypted file and a folder can be named after a client. When something goes wrong, the app's log now records only what kind of error it was and where in the app it happened, never the error's wording, which could name a file.
 - For developers: the quick code check is now ruff, and every change on GitHub is checked automatically on a Windows machine.
