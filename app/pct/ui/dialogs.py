@@ -163,9 +163,14 @@ class ExportDialog(QDialog):
 # --------------------------------------------------------------------------- ICF files
 
 class IcfDialog(QDialog):
-    def __init__(self, meta: dict, segments: list[dict], settings: dict, has_audio: bool, parent=None):
+    def __init__(self, meta: dict, segments: list[dict], settings: dict, has_audio: bool, parent=None,
+                 on_consent_saved=None):
+        """on_consent_saved(meta): saves the consent record after it is updated from here. Without it, the
+        window doesn't offer to update the consent record."""
         super().__init__(parent)
         self.meta, self.segments, self.settings, self.has_audio = meta, segments, settings, has_audio
+        self.on_consent_saved = on_consent_saved
+        self.consent_btn = None
         self.spec = None
         self.setWindowTitle("Files for ICF or a mentor coach")
         self.setMinimumSize(640, 640)
@@ -229,16 +234,37 @@ class IcfDialog(QDialog):
         while self.checks_box.count():
             it = self.checks_box.takeAt(0)
             if it.widget():
+                it.widget().hide()                    # gone at once, not when Qt gets round to deleting it
                 it.widget().deleteLater()
         dur = float(self.meta.get("duration") or 0)
         mb = audio.estimated_size(dur, 64000) / 1e6 if self.has_audio else None
         self.results = export.icf_checks(self.meta, self.segments, include_english=self.english.isChecked(),
                                          audio_available=self.has_audio, audio_mb=mb)
         order = {"fail": 0, "warn": 1, "ok": 2, "info": 3}
+        self.consent_btn = None
         for r in sorted(self.results, key=lambda r: order[r["level"]]):
             self.checks_box.addWidget(CheckRow(r["level"], r["text"]))
+            if r.get("fix") == "consent" and self.on_consent_saved:
+                self.checks_box.addWidget(self._consent_button())
         self.checks_box.addStretch(1)
         self.names.setText("Will save: " + ", ".join(self.files().values()))
+
+    def _consent_button(self) -> QWidget:
+        """Under a missing written permission: open the consent record here, and check again once it's saved."""
+        w = QWidget()
+        row = QHBoxLayout(w)
+        row.setContentsMargins(19, 0, 0, 4)          # the button's text lines up with the check's text
+        self.consent_btn = button("Update the consent record...", obj="Flat")
+        self.consent_btn.setStyleSheet(f"color: {theme.ACCENT};")
+        self.consent_btn.clicked.connect(self._edit_consent)
+        row.addWidget(self.consent_btn)
+        row.addStretch(1)
+        return w
+
+    def _edit_consent(self):
+        if ConsentDialog(self.meta, self).exec():
+            self.on_consent_saved(self.meta)
+            self._refresh()
 
     def _save(self):
         fails = [r for r in self.results if r["level"] == "fail"]

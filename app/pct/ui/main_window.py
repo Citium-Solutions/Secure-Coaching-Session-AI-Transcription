@@ -730,7 +730,8 @@ class MainWindow(QMainWindow):
         if meta is None:
             return
         self.view.save_now()
-        d = IcfDialog(meta, self.view.segments, self.settings, self.store.has_audio(meta), self)
+        d = IcfDialog(meta, self.view.segments, self.settings, self.store.has_audio(meta), self,
+                      on_consent_saved=self._consent_saved)
         if not d.exec() or not d.spec:
             return
         paths.save_settings(self.settings)
@@ -817,8 +818,12 @@ class MainWindow(QMainWindow):
     def edit_consent(self):
         meta = self._meta_for(self.current_id)
         if meta and ConsentDialog(meta, self).exec():
-            S.Store.log(meta, "Consent record updated")
-            self.store.save_meta(meta)
+            self._consent_saved(meta)
+
+    def _consent_saved(self, meta: dict):
+        """After the consent record is updated, from the Session menu or from Files for ICF."""
+        S.Store.log(meta, "Consent record updated")
+        self.store.save_meta(meta)
 
     def edit_speakers(self):
         meta = self._meta_for(self.current_id)

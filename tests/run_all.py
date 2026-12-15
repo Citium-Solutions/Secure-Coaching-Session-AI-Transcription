@@ -18,7 +18,7 @@ import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-QUICK = ["test_dialogs.py", "test_follow.py", "test_lock_click.py", "test_menus.py", "test_new_session_page.py", "test_migration.py",
+QUICK = ["test_dialogs.py", "test_follow.py", "test_lock_click.py", "test_menus.py", "test_new_session_page.py", "test_icf_consent.py", "test_migration.py",
          "test_updates.py", "test_v103.py", "test_download_retry.py", "test_screen_fit.py", "test_engine_fake.py",
          "test_integration.py"]
 MODELS = ["test_real_app.py"]

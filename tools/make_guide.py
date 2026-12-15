@@ -293,8 +293,9 @@ P("Step 5, <b>Files for ICF or a mentor coach</b>, checks the session against IC
   "evaluations, then saves what ICF asks for: the recording, sound only, as one MP3 under 95 MB; the word-for-word "
   "transcript as a Word document, with Coach and Client on separate lines and a timestamp at every change of speaker; "
   "and the English transcript if you include it. It tells you plainly what is not ready yet, such as a recording "
-  "outside 20 to 60 minutes, a transcript you have not checked, or no written permission on record. A mentor coach "
-  "needs the same files.")
+  "outside 20 to 60 minutes, a transcript you have not checked, or no written permission on record. If you have the "
+  "client's written permission but haven't recorded it, choose Update the consent record under that line. A mentor "
+  "coach needs the same files.")
 P("<b>Other formats</b> saves other kinds of copy: the transcript as plain text, the English translation, both side "
   "by side, or the recording as an MP3. File names use only letters and numbers, as ICF asks.")
 P("<b>Files you save are not encrypted.</b> Inside the app everything is encrypted. Files you save in step 5 (or an "

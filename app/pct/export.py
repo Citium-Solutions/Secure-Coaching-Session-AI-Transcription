@@ -205,18 +205,20 @@ def write_txt(path, segments: list[dict], meta: dict, *, english: bool = False, 
 
 def icf_checks(meta: dict, segments: list[dict], *, include_english: bool, audio_available: bool,
                audio_mb: float | None) -> list[dict]:
-    """Checks against ICF's recording and transcript rules. level: ok, warn or fail."""
+    """Checks against ICF's recording and transcript rules. level: ok, warn or fail. fix: "consent" where updating
+    the consent record puts it right."""
     out = []
 
-    def add(level, text):
-        out.append({"level": level, "text": text})
+    def add(level, text, fix=None):
+        out.append({"level": level, "text": text, **({"fix": fix} if fix else {})})
 
     consent = meta.get("consent", {})
     if consent.get("icf_release"):
         add("ok", "You recorded that the client gave written permission for ICF assessment.")
     else:
-        add("fail", "No written permission for ICF assessment is recorded for this session. "
-                    "ICF requires it before recording (you can update the consent record).")
+        add("fail", "No written permission for ICF assessment is recorded for this session. ICF requires it before "
+                    "recording. If you have it, add it to the consent record (Session > Consent record).",
+            fix="consent")
 
     minutes = _duration(meta, segments) / 60
     length = "under a minute" if minutes < 1 else f"{minutes:.0f} minute{'s' if round(minutes) != 1 else ''}"
