@@ -5,12 +5,13 @@ from __future__ import annotations
 from pathlib import Path
 
 from PySide6.QtCore import Qt, Signal
-from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QComboBox, QFrame, QHBoxLayout, QLabel, QVBoxLayout, QWidget
 
 from .. import __version__, audio
 from ..transcript import format_ts
 from . import theme
 from .common import Banner, button, label, tell
+from .new_session import coach_first
 from .steps import TODO, StepBar
 
 
@@ -109,7 +110,7 @@ class NewSessionPage(QWidget):
         self.more = button("Choose another file...")
         self.more.clicked.connect(self.choose_requested.emit)
         self.next = button("Next", primary=True)
-        self.next.clicked.connect(lambda: self.next_requested.emit([f["path"] for f in self.files]))
+        self.next.clicked.connect(lambda: self.next_requested.emit(self.ordered()))
         acts.addWidget(self.more)
         acts.addWidget(self.next)
         acts.addStretch(1)
@@ -136,10 +137,27 @@ class NewSessionPage(QWidget):
             if info["has_video"]:
                 bits.append("has video: only the sound will be kept")
             self.files.append({"path": fn, "name": Path(fn).name, "detail": ", ".join(bits)})
+        if len(self.files) == 2 and not all(f.get("role") for f in self.files):
+            # Who is who: the names, when they say ("..._coach.m4a"); otherwise the first added is the coach's.
+            first = coach_first([f["path"] for f in self.files])[0]
+            for f in self.files:
+                f["role"] = "coach" if f["path"] == first else "client"
+        self._render()
+
+    def ordered(self) -> list[str]:
+        """The files for the add-a-recording window: the coach's first when there are two."""
+        return [f["path"] for f in sorted(self.files, key=lambda f: f.get("role") == "client")]
+
+    def set_role(self, path: str, role: str) -> None:
+        """One file is the coach's and the other the client's: labelling one relabels the other."""
+        for f in self.files:
+            f["role"] = role if f["path"] == path else ("client" if role == "coach" else "coach")
         self._render()
 
     def remove_file(self, path: str) -> None:
         self.files = [f for f in self.files if f["path"] != path]
+        for f in self.files:
+            f.pop("role", None)
         self._render()
 
     def clear_files(self) -> None:
@@ -163,7 +181,7 @@ class NewSessionPage(QWidget):
             self.guide.setText("Is this the whole session? Press Next. Did Zoom save a separate file for the other "
                                "person? Drop it here too, or choose it.")
         elif have >= 2:
-            self.guide.setText("The coach's and the client's files. Press Next; the next page shows which is which.")
+            self.guide.setText("Check which file is whose, using the labels, then press Next.")
 
     def _file_row(self, f: dict) -> QFrame:
         row = QFrame()
@@ -174,6 +192,13 @@ class NewSessionPage(QWidget):
         ic = QLabel()
         ic.setPixmap(theme.icon("doc", theme.ACCENT, 20).pixmap(20, 20))
         h.addWidget(ic)
+        if f.get("role"):
+            who = QComboBox()
+            who.addItems(["Coach's file", "Client's file"])
+            who.setCurrentIndex(0 if f["role"] == "coach" else 1)
+            who.setToolTip("Which person's voice is in this file")
+            who.currentIndexChanged.connect(lambda i, p=f["path"]: self.set_role(p, "coach" if i == 0 else "client"))
+            h.addWidget(who)
         text = QVBoxLayout()
         text.setSpacing(0)
         text.addWidget(label(f["name"], wrap=False))

@@ -134,10 +134,17 @@ page.add_files([mix])
 assert told[-1].startswith("A session is one recording") and len(page.files) == 2
 page.remove_file(client)
 assert [f["path"] for f in page.files] == [coach]
-page.add_files([client]); page.next.click(); app.processEvents()
+page.add_files([client]); app.processEvents()
+assert [f["role"] for f in page.files] == ["coach", "client"], "the names say who is who"
+assert "labels" in page.guide.text()
+page.set_role(coach, "client")
+assert [f["role"] for f in page.files] == ["client", "coach"] and page.ordered() == [client, coach]
+page.set_role(coach, "coach")
+page.next.click(); app.processEvents()
 assert opened[-1] == ([coach, client], False), opened
+page.clear_files(); page.add_files([mix, client]); assert [f["role"] for f in page.files] == ["coach", "client"], "no names: first added is the coach's"
 page.clear_files()
-print("7 the zone collects one or two files, turns down a third or a non-recording, and Next opens the window")
+print("7 the zone collects one or two files, labels who is who, turns down a third or a non-recording, and Next opens the window")
 
 # 7b. Dragging over the page: a recording is accepted and lights up the drop zone, other files are not, and dropping
 # the recording puts it in the zone.
